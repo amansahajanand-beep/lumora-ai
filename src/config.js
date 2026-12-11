@@ -33,6 +33,17 @@ export const config = {
     get password() { return process.env.ADMIN_PASSWORD || ""; },
     get secret() { return process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || ""; },
   },
+  spaces: {
+    get key() { return process.env.SPACES_KEY || ""; },
+    get secret() { return process.env.SPACES_SECRET || ""; },
+    get bucket() { return process.env.SPACES_BUCKET || ""; },
+    get region() { return process.env.SPACES_REGION || ""; }, // e.g. blr1, nyc3, sgp1
+    get prefix() { return (process.env.SPACES_PREFIX ?? "templates").replace(/^\/+|\/+$/g, ""); },
+    get endpoint() { return process.env.SPACES_ENDPOINT || `https://${this.region}.digitaloceanspaces.com`; },
+    // Public base URL (set to your CDN / custom domain if you use one)
+    get publicUrl() { return (process.env.SPACES_PUBLIC_URL || `https://${this.bucket}.${this.region}.digitaloceanspaces.com`).replace(/\/+$/, ""); },
+    get enabled() { return !!(this.key && this.secret && this.bucket && this.region); },
+  },
   get mockAi() { return flag("MOCK_AI"); },
   get mockAiFree() { return flag("MOCK_AI_FREE"); },
   get mockAiImage() { return process.env.MOCK_AI_IMAGE || "/templates/mockup.png"; },

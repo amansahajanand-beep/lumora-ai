@@ -12,6 +12,7 @@ import { allCategories, allTemplates, tplOut } from "../catalog.js";
 import Category from "../models/Category.js";
 import Template from "../models/Template.js";
 import { login, requireAdmin } from "./auth.js";
+import { spacesEnabled, uploadPublic, removeByUrl } from "../storage.js";
 
 const router = Router();
 const SLUG = /^[a-z0-9_]{2,40}$/;
@@ -134,6 +135,7 @@ router.delete("/templates/:id", async (req, res) => {
   const t = await Template.findOneAndDelete({ slug: req.params.id }).lean();
   if (!t) throw new ApiError(404, "Template not found");
   if (t.preview_url?.startsWith("/templates/")) fs.unlink(path.join(config.publicDir, t.preview_url), () => {});
+  else await removeByUrl(t.preview_url);
   res.json({ success: true });
 });
 
@@ -150,13 +152,23 @@ router.post("/templates/:id/preview", (req, res, next) => previewUpload(req, res
     const t = await Template.findOne({ slug: req.params.id });
     if (!t) throw new ApiError(404, "Template not found");
 
-    const name = `${t.slug}.${type === "jpeg" ? "jpg" : type}`;
-    fs.mkdirSync(path.join(config.publicDir, "templates"), { recursive: true });
-    fs.copyFileSync(file.path, path.join(config.publicDir, "templates", name));
-    if (t.preview_url && t.preview_url !== `/templates/${name}`) {
-      fs.unlink(path.join(config.publicDir, t.preview_url), () => {});
+    const ext = type === "jpeg" ? "jpg" : type;
+    const oldUrl = t.preview_url;
+    if (spacesEnabled()) {
+      // DigitalOcean Spaces: unique name per upload so CDN/app caches refresh
+      t.preview_url = await uploadPublic(file.path, `${t.slug}-${Date.now()}.${ext}`, type);
+      if (oldUrl?.startsWith("/templates/")) fs.unlink(path.join(config.publicDir, oldUrl), () => {});
+      else await removeByUrl(oldUrl);
+    } else {
+      const name = `${t.slug}.${ext}`;
+      fs.mkdirSync(path.join(config.publicDir, "templates"), { recursive: true });
+      fs.copyFileSync(file.path, path.join(config.publicDir, "templates", name));
+      if (oldUrl && oldUrl !== `/templates/${name}`) {
+        if (oldUrl.startsWith("/templates/")) fs.unlink(path.join(config.publicDir, oldUrl), () => {});
+        else await removeByUrl(oldUrl);
+      }
+      t.preview_url = `/templates/${name}`;
     }
-    t.preview_url = `/templates/${name}`;
     await t.save();
     res.json({ success: true, preview_url: t.preview_url });
   } catch (e) {
