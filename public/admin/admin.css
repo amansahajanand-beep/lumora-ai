@@ -1,0 +1,23 @@
+:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--txt:#e8eaf0;--mut:#8b93a5;--lime:#c6f432}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;color:var(--lime);flex:0 0 auto}
+nav{display:flex;gap:4px;flex:1}
+button,.btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--lime)}button.primary{background:var(--lime);color:#111;border-color:var(--lime);font-weight:600}
+button.danger{color:#ff7b7b}button.on{border-color:var(--lime);color:var(--lime)}
+main{padding:24px;max-width:1100px;margin:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mut);font-weight:500}
+td img{width:44px;height:58px;object-fit:cover;border-radius:4px;background:#000;display:block}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:16px}.row h2{margin:0;flex:1;font-size:16px}
+.form{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:12px}
+.form .wide{grid-column:1/-1}
+input,select,textarea{background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+.hint{color:var(--mut);font-size:12px}.tag{padding:2px 8px;border-radius:10px;background:#252a35;font-size:12px}
+.off{opacity:.5}.msg{padding:8px 12px;border-radius:6px;margin-bottom:12px}.msg.err{background:#3a1d1d;color:#ffb3b3}.msg.ok{background:#1d3a24;color:#b6f0c4}
+.login{max-width:320px;margin:20vh auto;display:flex;flex-direction:column;gap:10px}
+fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+legend{color:var(--mut);padding:0 6px}
+.prev{width:90px;height:120px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}

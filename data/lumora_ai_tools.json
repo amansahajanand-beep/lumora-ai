@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "global": {
+    "output": {
+      "format": "png",
+      "default_aspect_ratio": "9:16"
+    }
+  },
+  "categories": [
+    {
+      "id": "ai_tools",
+      "name": "AI Tools",
+      "subTitle": "Explore AI Tools",
+      "templates": [
+        {
+          "id": "change_background",
+          "name": "Change Background",
+          "tagline": "Swap the scene",
+          "preview_url": "https://YOUR-CDN/templates/change_background.jpg",
+          "min_people": 0,
+          "aspect_ratio": "9:16",
+          "cost_coins": 10,
+          "gender": "all",
+          "feature": "change_background",
+          "options": {}
+        },
+        {
+          "id": "ai_enhancement",
+          "name": "AI Enhancement",
+          "tagline": "Sharper, clearer photos",
+          "preview_url": "https://YOUR-CDN/templates/ai_enhancement.jpg",
+          "min_people": 1,
+          "aspect_ratio": "9:16",
+          "cost_coins": 10,
+          "gender": "all",
+          "feature": "ai_enhancement",
+          "options": {}
+        },
+        {
+          "id": "ai_future_you",
+          "name": "AI Future You",
+          "tagline": "See yourself at any age",
+          "preview_url": "https://YOUR-CDN/templates/ai_future_you.jpg",
+          "min_people": 1,
+          "aspect_ratio": "9:16",
+          "cost_coins": 10,
+          "gender": "all",
+          "feature": "ai_future_you",
+          "options": {}
+        }
+      ]
+    }
+  ]
+}

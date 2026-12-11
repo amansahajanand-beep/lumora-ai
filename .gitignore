@@ -1,0 +1,5 @@
+node_modules
+.env
+uploads/
+public/results/
+test-results-tmp

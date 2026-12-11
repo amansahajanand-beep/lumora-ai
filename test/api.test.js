@@ -1,0 +1,220 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import mongoose from "mongoose";
+import request from "supertest";
+import { MongoMemoryServer } from "mongodb-memory-server";
+
+// PNG signature + padding: passes the magic-byte check.
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+
+let fake, fakeUrl, mongod, app;
+const received = []; // what the fake AILab got: { path, apiKey, fields, files }
+let failNext = false;
+let seq = 0;
+const dev = (p = "dev") => `${p}-${++seq}`; // a fresh device (25 welcome tokens) per request
+
+// ---- minimal multipart parser for the fake AILab ----
+function parseMultipart(buf, contentType) {
+  const boundary = "--" + /boundary=(.+)$/.exec(contentType)[1];
+  const fields = {};
+  const files = [];
+  for (const part of buf.toString("latin1").split(boundary).slice(1, -1)) {
+    const [head, ...rest] = part.split("\r\n\r\n");
+    const name = /name="([^"]+)"/.exec(head)[1];
+    if (/filename=/.test(head)) files.push(name);
+    else fields[name] = rest.join("\r\n\r\n").replace(/\r\n$/, "");
+  }
+  return { fields, files };
+}
+
+before(async () => {
+  fake = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      res.setHeader("content-type", "application/json");
+      if (req.url.startsWith("/api/common/query-async-task-result")) {
+        return res.end(JSON.stringify({ error_code: 0, task_status: 2, data: { image: "https://cdn.ailab/result.png" } }));
+      }
+      if (failNext) {
+        failNext = false;
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ error_code: 400, error_msg: "no body detected", error_detail: { code: "NO_BODY" } }));
+      }
+      const { fields, files } = parseMultipart(Buffer.concat(chunks), req.headers["content-type"]);
+      received.push({ path: req.url, apiKey: req.headers["ailabapi-api-key"], fields, files });
+      if (req.url.includes("face-attribute-editing")) {
+        return res.end(JSON.stringify({ error_code: 0, result: { image: PNG.toString("base64") } }));
+      }
+      res.end(JSON.stringify({ error_code: 0, data: { image_url: "https://cdn.ailab/result.png" } }));
+    });
+  });
+  await new Promise((r) => fake.listen(0, "127.0.0.1", r));
+  fakeUrl = `http://127.0.0.1:${fake.address().port}`;
+
+  mongod = await MongoMemoryServer.create();
+
+  Object.assign(process.env, {
+    AILAB_BASE_URL: fakeUrl,
+    AILAB_API_KEY: "test-key",
+    AILAB_POLL_MS: "10",
+    MONGODB_URI: mongod.getUri("effects-test"),
+    WELCOME_TOKENS: "25",
+    CDN_BASE_URL: "https://cdn.example.com",
+    MOCK_AI: "false",
+    RESULTS_DIR: "test-results-tmp",
+    ADMIN_PASSWORD: "secret-pw",
+  });
+  const { connectDB } = await import("../src/db.js");
+  await connectDB();
+  const { seedCatalog } = await import("../src/catalog.js");
+  await seedCatalog();
+  const { createApp } = await import("../src/app.js");
+  app = createApp();
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  await mongod.stop();
+  await new Promise((r) => fake.close(r));
+});
+
+// ---- catalog (seeded from the JSON into MongoDB) ----
+
+const gen = (id) => `/api/templates/${id}/generate`;
+
+test("AI Tools category lists the 3 seeded tools", async () => {
+  const cats = await request(app).get("/api/categories").expect(200);
+  assert.deepEqual(cats.body.data, [{ id: "ai_tools", name: "AI Tools", subTitle: "Explore AI Tools", imageCount: 3 }]);
+  const list = await request(app).get("/api/images?category=ai_tools").expect(200);
+  assert.deepEqual(list.body.data.map((t) => t.name), ["Change Background", "AI Enhancement", "AI Future You"]);
+  const t = list.body.data[2];
+  assert.equal(t.endpoint, gen("ai_future_you"));
+  assert.deepEqual(t.fields, ["action_type", "age", "gender", "quality_control"]);
+  assert.match(t.preview_url, /^https:\/\/cdn\.example\.com\/templates\//);
+  assert.equal(t.options, undefined);
+  await request(app).get("/api/images/nope").expect(404);
+});
+
+// ---- generation ----
+
+for (const [id, providerPath] of [
+  ["change_background", "/api/cutout/general/universal-background-removal"],
+  ["ai_enhancement", "/api/portrait/effects/enhance-face"],
+]) {
+  test(`POST ${gen(id)} -> ${providerPath}`, async () => {
+    received.length = 0;
+    const res = await request(app).post(gen(id)).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+    assert.equal(res.body.image, "https://cdn.ailab/result.png");
+    assert.equal(res.body.tokens, 15);
+    assert.equal(received[0].path, providerPath);
+    assert.equal(received[0].apiKey, "test-key");
+    assert.deepEqual(received[0].files, ["image"]);
+  });
+}
+
+test("unknown template -> 404", async () => {
+  await request(app).post(gen("nope")).field("device_id", dev()).attach("image", PNG, "p.png").expect(404);
+});
+
+test("future-you: age -> V2_AGE, base64 result is hosted", async () => {
+  received.length = 0;
+  const res = await request(app).post(gen("ai_future_you")).field("device_id", dev()).field("age", "70")
+    .attach("image", PNG, "p.png").expect(200);
+  assert.equal(received[0].path, "/api/portrait/effects/face-attribute-editing");
+  assert.equal(received[0].fields.action_type, "V2_AGE");
+  assert.equal(received[0].fields.target, "70");
+  assert.match(res.body.image, /\/results\/[\w-]+\.png$/);
+});
+
+test("future-you validation", async () => {
+  await request(app).post(gen("ai_future_you")).field("device_id", dev()).attach("image", PNG, "p.png").expect(400);
+  await request(app).post(gen("ai_future_you")).field("device_id", dev()).field("age", "99").attach("image", PNG, "p.png").expect(400);
+});
+
+test("rejects a non-image by content; missing image refunds", async () => {
+  await request(app).post(gen("ai_enhancement")).field("device_id", dev())
+    .attach("image", Buffer.from("not an image"), { filename: "x.png", contentType: "image/png" }).expect(415);
+  await request(app).post("/api/register-device").send({ device_id: "d-refund" }).expect(200);
+  const res = await request(app).post(gen("ai_enhancement")).field("device_id", "d-refund").expect(400);
+  assert.equal(res.body.code, "IMAGE_REQUIRED");
+  const after = await request(app).post("/api/register-device").send({ device_id: "d-refund" }).expect(200);
+  assert.equal(after.body.tokens, 25);
+});
+
+test("AILab 400 -> 422 with its message, refunded", async () => {
+  failNext = true;
+  const res = await request(app).post(gen("ai_enhancement")).field("device_id", "d-422").attach("image", PNG, "p.png").expect(422);
+  assert.equal(res.body.error, "no body detected");
+  const bal = await request(app).post("/api/register-device").send({ device_id: "d-422" }).expect(200);
+  assert.equal(bal.body.tokens, 25);
+});
+
+test("welcome tokens once, charged per call, 402 when out, device_id required", async () => {
+  await request(app).post(gen("ai_enhancement")).field("device_id", "d-tok").attach("image", PNG, "p.png").expect(200);
+  await request(app).post(gen("ai_enhancement")).field("device_id", "d-tok").attach("image", PNG, "p.png").expect(200);
+  const c = await request(app).post(gen("ai_enhancement")).field("device_id", "d-tok").attach("image", PNG, "p.png").expect(402);
+  assert.equal(c.body.code, "INSUFFICIENT_TOKENS");
+  assert.equal(c.body.tokens, 5);
+  const res = await request(app).post(gen("ai_enhancement")).attach("image", PNG, "p.png").expect(400);
+  assert.equal(res.body.code, "DEVICE_ID_REQUIRED");
+});
+
+test("MOCK_AI_FREE answers with the mockup, no AILab call", async () => {
+  Object.assign(process.env, { MOCK_AI: "true", MOCK_AI_FREE: "true" });
+  received.length = 0;
+  try {
+    const res = await request(app).post(gen("ai_enhancement")).attach("image", PNG, "p.png").expect(200);
+    assert.equal(res.body.mock, true);
+    assert.equal(received.length, 0);
+  } finally {
+    Object.assign(process.env, { MOCK_AI: "false", MOCK_AI_FREE: "" });
+  }
+});
+
+// ---- admin dashboard ----
+
+test("admin needs a login", async () => {
+  await request(app).get("/admin/api/templates").expect(401);
+  await request(app).post("/admin/api/login").send({ password: "wrong" }).expect(401);
+  await request(app).get("/admin/index.html").expect(200);
+});
+
+test("admin: create a preset template, upload preview, use it from the app, delete it", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+
+  const feats = await request(app).get("/admin/api/features").set(auth).expect(200);
+  assert.equal(feats.body.data.length, 3);
+
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "old_you", name: "Old You", tagline: "At 70", category: "ai_tools", feature: "ai_future_you", cost_coins: 7, options: { age: 70 } }).expect(201);
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "bad", name: "x", category: "nope", feature: "ai_future_you", cost_coins: 1 }).expect(400);
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "bad2", name: "x", category: "ai_tools", feature: "ai_future_you", cost_coins: 1, options: { age: 200 } }).expect(400);
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "old_you", name: "dup", category: "ai_tools", feature: "ai_enhancement", cost_coins: 1 }).expect(409);
+
+  const up = await request(app).post("/admin/api/templates/old_you/preview").set(auth).attach("image", PNG, "x.png").expect(200);
+  assert.equal(up.body.preview_url, "/templates/old_you.png");
+
+  const one = await request(app).get("/api/images/old_you").expect(200);
+  assert.equal(one.body.data.cost_coins, 7);
+  assert.deepEqual(one.body.data.fields, ["action_type", "gender", "quality_control"]); // age is preset
+  assert.equal(one.body.data.preview_url, "https://cdn.example.com/templates/old_you.png");
+
+  received.length = 0;
+  const res = await request(app).post(gen("old_you")).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.equal(received[0].fields.target, "70"); // preset used, price 7
+  assert.equal(res.body.tokens, 18);
+
+  await request(app).put("/admin/api/templates/old_you").set(auth).send({ active: false }).expect(200);
+  await request(app).get("/api/images/old_you").expect(404); // hidden from the app
+  await request(app).post(gen("old_you")).field("device_id", dev()).attach("image", PNG, "p.png").expect(404);
+
+  await request(app).delete("/admin/api/templates/old_you").set(auth).expect(200);
+  const cats = await request(app).get("/api/categories").expect(200);
+  assert.equal(cats.body.data[0].imageCount, 3);
+});
