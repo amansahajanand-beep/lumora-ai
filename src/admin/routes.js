@@ -94,6 +94,11 @@ function checkOptions(feature, options) {
 async function templateBody(b, partial, current) {
   const out = {};
   if (!partial || b.name !== undefined) { out.name = str(b.name); if (!out.name) throw new ApiError(400, "name is required"); }
+  if (b.preview_url !== undefined) {
+    const u = str(b.preview_url);
+    if (u && !/^(https?:\/\/\S+|\/\S+)$/i.test(u)) throw new ApiError(400, "preview_url must be an http(s) URL");
+    out.preview_url = u;
+  }
   for (const k of ["tagline", "gender", "aspect_ratio"]) if (b[k] !== undefined) out[k] = str(b[k]);
   if (b.category !== undefined || !partial) {
     out.category = str(b.category);

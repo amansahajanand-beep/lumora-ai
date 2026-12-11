@@ -106,13 +106,14 @@ function templateForm() {
     return h("label", {}, p.label + (p.hint ? ` (${p.hint})` : ""), preset[p.name]);
   });
   const file = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp" });
+  const previewUrl = h("input", { type: "url", placeholder: "https://lumoraai.blr1.digitaloceanspaces.com/templates/x.jpg", value: t.preview_url || "" });
   const active = h("input", { type: "checkbox", checked: t.active !== false });
 
   const save = () => run(async () => {
     const body = {
       id: f.id?.value, name: f.name.value, tagline: f.tagline.value, category: f.category.value, feature: f.feature.value,
       cost_coins: f.cost_coins.value, gender: f.gender.value, aspect_ratio: f.aspect_ratio.value, min_people: f.min_people.value,
-      order: f.order.value, active: active.checked,
+      order: f.order.value, active: active.checked, preview_url: previewUrl.value,
       options: Object.fromEntries(Object.entries(preset).map(([k, el]) => [k, el.value])),
     };
     if (t.isNew) await api("POST", "/templates", body); else await api("PUT", "/templates/" + t.id, body);
@@ -131,7 +132,10 @@ function templateForm() {
       h("fieldset", {}, h("legend", {}, "Preset values (fixed for this template; leave empty if the app lets the user choose)"),
         presetFields.length ? presetFields : h("span", { class: "hint" }, "This API has no options.")),
       input("order", "Sort order", { type: "number" }), input("gender", "Gender"), input("aspect_ratio", "Aspect ratio"), input("min_people", "Min people", { type: "number" }),
-      h("label", {}, "Preview image (JPEG/PNG/WebP, max 3 MB)", file, t.preview_url && h("img", { class: "prev", src: t.preview_url })),
+      h("fieldset", { class: "wide" }, h("legend", {}, "Preview image"),
+        t.preview_url && h("img", { class: "prev", src: t.preview_url }),
+        h("label", {}, "Upload image (JPEG/PNG/WebP, max 3 MB) — saved to DigitalOcean Spaces", file),
+        h("label", {}, "…or paste a Preview URL (an uploaded image overrides this)", previewUrl)),
       h("label", {}, "Active (visible in the app)", active),
       h("div", { class: "wide" }, h("button", { class: "primary", onclick: save }, "Save"), " ", h("button", { onclick: () => { editing = null; render(); } }, "Cancel"))),
   ];
