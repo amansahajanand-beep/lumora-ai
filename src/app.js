@@ -14,6 +14,7 @@ export function createApp() {
   setInterval(cleanupResults, 60 * 60 * 1000).unref();
 
   const app = express();
+  app.set("trust proxy", 1); // behind nginx: use X-Forwarded-For for req.ip
   app.disable("x-powered-by");
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" }, contentSecurityPolicy: { directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), "img-src": ["'self'", "data:", "https:"] } } }));
   app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(","), methods: ["GET", "POST", "PUT", "DELETE"] }));
