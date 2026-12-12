@@ -14,6 +14,10 @@ import ApiTask from "../models/ApiTask.js";
 import { requireApiKey } from "./keys.js";
 
 const router = Router();
+const publicLimit = rateLimit({
+  windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res, next) => next(new ApiError(429, "Too many requests", "RATE_LIMITED")),
+});
 
 router.use((req, res, next) => {
   if (!config.mongoUri || mongoose.connection.readyState !== 1) {
@@ -21,6 +25,20 @@ router.use((req, res, next) => {
   }
   return next();
 });
+// Public catalog (read-only, same data as /api/categories): no key, limited per IP.
+router.use(["/categories"], (req, res, next) => (req.method === "GET" && !req.path.endsWith("/generate") ? publicLimit(req, res, next) : next()));
+router.get("/categories", async (req, res) => {
+  res.json({ categories: (await cat.listCategories()).map((c) => ({ id: c.id, name: c.name, count: c.imageCount })) });
+});
+
+router.get("/categories/:category/templates", async (req, res) => {
+  if (!(await cat.listCategories()).some((c) => c.id === req.params.category)) {
+    throw new ApiError(404, "Category not found", "CATEGORY_NOT_FOUND");
+  }
+  const list = await cat.listTemplates(req.params.category);
+  res.json({ templates: list.map((t) => cat.toDto(t, req)).map(({ endpoint, ...t }) => t) });
+});
+
 router.use(requireApiKey);
 router.use(rateLimit({
   windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false,
@@ -35,17 +53,7 @@ const taskOut = (t) => ({
   created_at: t.createdAt,
 });
 
-router.get("/categories", async (req, res) => {
-  res.json({ categories: (await cat.listCategories()).map((c) => ({ id: c.id, name: c.name, count: c.imageCount })) });
-});
 
-router.get("/categories/:category/templates", async (req, res) => {
-  if (!(await cat.listCategories()).some((c) => c.id === req.params.category)) {
-    throw new ApiError(404, "Category not found", "CATEGORY_NOT_FOUND");
-  }
-  const list = await cat.listTemplates(req.params.category);
-  res.json({ templates: list.map((t) => cat.toDto(t, req)).map(({ endpoint, ...t }) => t) });
-});
 
 /** :category (+ optional ?template=<id>; default = first active template of the category). */
 async function pickTemplate(req, res, next) {

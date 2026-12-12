@@ -9,7 +9,7 @@ For another platform's **backend**: photo + category in, AI image out. Works the
 
 Base URL: `https://lumoraai.triviawealth.com`
 
-Every call carries one header: `X-API-Key: lumo_<id>_<secret>`. The owner issues the key in the admin page ("API users" tab). Keep it on your server: never in a browser, a phone app, git or a log.
+`GET /v1/categories` and `GET /v1/categories/{category}/templates` are public (no key, 60 requests/min per IP). Generating and polling carry one header: `X-API-Key: lumo_<id>_<secret>`. The owner issues the key in the admin page ("API users" tab). Keep it on your server: never in a browser, a phone app, git or a log.
 
 ## 1. Find the categories
 `GET /v1/categories` → `{ "categories": [ { "id": "ai_tools", "name": "AI Tools", "count": 3 } ] }`.

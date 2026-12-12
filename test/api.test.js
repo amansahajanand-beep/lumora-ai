@@ -248,8 +248,11 @@ test("v1: keys, categories, generate + poll, charging and refund", async () => {
   const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
   const auth = { Authorization: `Bearer ${body.token}` };
 
-  await request(app).get("/v1/categories").expect(401);
-  await request(app).get("/v1/categories").set("X-API-Key", "lumo_00000000_" + "0".repeat(48)).expect(401);
+  await request(app).get("/v1/categories").expect(200); // public catalog
+  await request(app).get("/v1/categories/ai_tools/templates").expect(200);
+  await request(app).post("/v1/categories/ai_tools/generate").attach("image", PNG, "p.png").expect(401);
+  await request(app).get("/v1/generate/x").expect(401);
+  await request(app).get("/v1/generate/x").set("X-API-Key", "lumo_00000000_" + "0".repeat(48)).expect(401);
 
   const made = await request(app).post("/admin/api/api-users").set(auth).send({ name: "Acme", credits: 25 }).expect(201);
   const key = made.body.key;
@@ -305,9 +308,9 @@ test("v1: keys, categories, generate + poll, charging and refund", async () => {
 
   // disable / delete
   await request(app).put(`/admin/api/api-users/${keyId}`).set(auth).send({ active: false }).expect(200);
-  await request(app).get("/v1/categories").set(hdr).expect(403);
+  await request(app).get("/v1/generate/x").set(hdr).expect(403);
   await request(app).delete(`/admin/api/api-users/${keyId}`).set(auth).expect(200);
-  await request(app).get("/v1/categories").set(hdr).expect(401);
+  await request(app).get("/v1/generate/x").set(hdr).expect(401);
 });
 
 test("video API template: remote category preset, photo sent, polled, video URL returned", async () => {
