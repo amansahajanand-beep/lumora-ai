@@ -110,8 +110,14 @@ export async function pollTask(taskId) {
 
 /** base64 image carried by the response (Age & Gender Swap: `result.image`), or undefined. */
 export function extractBase64(body) {
-  const v = body?.result?.image ?? body?.data?.image_base64;
-  return typeof v === "string" && v.length > 32 && !/^https?:/i.test(v) ? v : undefined;
+  const candidates = [
+    body?.result?.image, // Age & Gender Swap
+    body?.data?.image_base64,
+    body?.data?.binary_data_base64?.[0], // AI Image Extender
+    body?.image, // Photo to Painting (top-level base64)
+    body?.data?.image, // only counts when it is not a URL
+  ];
+  return candidates.find((c) => typeof c === "string" && c.length > 32 && !/^https?:/i.test(c));
 }
 
 // Result shapes differ per endpoint, so look at the known keys first, then any URL in the result.

@@ -55,6 +55,11 @@ before(async () => {
       }
       const { fields, files } = parseMultipart(Buffer.concat(chunks), req.headers["content-type"]);
       received.push({ path: req.url, apiKey: req.headers["ailabapi-api-key"], fields, files });
+      if (req.url.includes("image-style-conversion")) return res.end(JSON.stringify({ error_code: 0, image: PNG.toString("base64") }));
+      if (req.url.includes("ai-image-extender")) return res.end(JSON.stringify({ error_code: 0, data: { binary_data_base64: [PNG.toString("base64")] } }));
+      if (req.url.includes("portrait-animation") || req.url.includes("ai-anime-generator") || req.url.includes("ai-square-face-filter")) {
+        return res.end(JSON.stringify({ error_code: 0, task_id: "ail-task-1" }));
+      }
       if (req.url.includes("face-attribute-editing")) {
         return res.end(JSON.stringify({ error_code: 0, result: { image: PNG.toString("base64") } }));
       }
@@ -200,7 +205,7 @@ test("admin: create a preset template, upload preview, use it from the app, dele
   const auth = { Authorization: `Bearer ${body.token}` };
 
   const feats = await request(app).get("/admin/api/features").set(auth).expect(200);
-  assert.equal(feats.body.data.length, 4);
+  assert.equal(feats.body.data.length, 10);
 
   await request(app).post("/admin/api/templates").set(auth)
     .send({ id: "old_you", name: "Old You", tagline: "At 70", category: "ai_tools", feature: "ai_future_you", cost_coins: 7, options: { age: 70 } }).expect(201);
@@ -231,6 +236,78 @@ test("admin: create a preset template, upload preview, use it from the app, dele
   await request(app).delete("/admin/api/templates/old_you").set(auth).expect(200);
   const cats = await request(app).get("/api/categories").expect(200);
   assert.equal(cats.body.data[0].imageCount, 3);
+});
+
+// ---- more AILab features (cartoon, anime, painting, face filter, square face, extender) ----
+
+test("admin + app: the new AILab features validate input and return images", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+  const make = (id, feature, options = {}) =>
+    request(app).post("/admin/api/templates").set(auth)
+      .send({ id, name: id, category: "ai_tools", feature, cost_coins: 1, options });
+
+  // saving a template with a bad preset is refused
+  await make("x_cartoon_bad", "ai_cartoon", { type: "not_a_style" }).expect(400);
+  await make("x_filter_bad", "face_filter", { resource_type: 5 }).expect(400);
+
+  // no preset style: the template saves (the app may send "type"), but generating without one is a 400
+  await make("x_cartoon_none", "ai_cartoon", {}).expect(201);
+  const noType = await request(app).post(gen("x_cartoon_none")).field("device_id", dev()).attach("image", PNG, "p.png").expect(400);
+  assert.match(noType.body.error, /type \(style\) is required/);
+  assert.deepEqual((await request(app).get("/api/images/x_cartoon_none").expect(200)).body.data.fields, ["type"]);
+  await request(app).delete("/admin/api/templates/x_cartoon_none").set(auth).expect(200);
+
+  await make("x_cartoon", "ai_cartoon", { type: "anime" }).expect(201);
+  await make("x_anime", "ai_anime", { effect: "pop_art" }).expect(201);
+  await make("x_paint", "photo_to_painting", { option: "pencil" }).expect(201);
+  await make("x_filter", "face_filter", { resource_type: 10005, strength: 0.5 }).expect(201);
+  await make("x_square", "square_face").expect(201);
+  await make("x_extend", "image_extender", { left: 0.2 }).expect(201);
+
+  // async (task_id then poll): cartoon, anime, square face -> URL
+  for (const [id, path] of [
+    ["x_cartoon", "/api/portrait/effects/portrait-animation"],
+    ["x_anime", "/api/image/effects/ai-anime-generator"],
+    ["x_square", "/api/portrait/effects/ai-square-face-filter"],
+  ]) {
+    received.length = 0;
+    const res = await request(app).post(gen(id)).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+    assert.equal(res.body.image, "https://cdn.ailab/result.png");
+    assert.equal(res.body.task_id, "ail-task-1");
+    assert.equal(received[0].path, path);
+  }
+  received.length = 0;
+  await request(app).post(gen("x_cartoon")).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.equal(received[0].fields.type, "anime");
+  assert.equal(received[0].fields.task_type, "async");
+
+  // base64 answers are saved and served from /results: painting (top-level image), extender (binary_data_base64)
+  for (const [id, path, field, value] of [
+    ["x_paint", "/api/image/effects/image-style-conversion", "option", "pencil"],
+    ["x_extend", "/api/image/editing/ai-image-extender", "left", "0.2"],
+  ]) {
+    received.length = 0;
+    const res = await request(app).post(gen(id)).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+    assert.match(res.body.image, /\/results\/[0-9a-f-]+\.png$/);
+    assert.equal(received[0].path, path);
+    assert.equal(received[0].fields[field], value);
+  }
+
+  // sync URL answer with numeric + optional fields
+  received.length = 0;
+  const f = await request(app).post(gen("x_filter")).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.equal(f.body.image, "https://cdn.ailab/result.png");
+  assert.equal(received[0].fields.resource_type, "10005");
+  assert.equal(received[0].fields.strength, "0.5");
+
+  // extender: out-of-range side is a 400 and costs nothing
+  const bad = await request(app).post(gen("x_extend")).field("device_id", dev()).field("top", "5").attach("image", PNG, "p.png").expect(400);
+  assert.match(bad.body.error, /top must be between 0 and 1/);
+
+  for (const id of ["x_cartoon", "x_anime", "x_paint", "x_filter", "x_square", "x_extend"]) {
+    await request(app).delete(`/admin/api/templates/${id}`).set(auth).expect(200);
+  }
 });
 
 // ---- /v1 (X-API-Key, async tasks) ----

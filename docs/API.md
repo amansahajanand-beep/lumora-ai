@@ -71,6 +71,12 @@ Extra fields by feature:
 | `change_background` | `return_form` (optional): `mask`, `whiteBK` or `crop`; default is a transparent PNG |
 | `ai_enhancement` | none |
 | `ai_future_you` | `action_type`: `V2_AGE` (default), `V2_GENDER`, `TO_KID`, `TO_OLD`, `TO_FEMALE`, `TO_MALE`. `age` 1–85 (required for `V2_AGE`), `gender` `male`\|`female` (required for `V2_GENDER`), `quality_control` (optional): `NONE`, `LOW`, `NORMAL`, `HIGH` |
+| `ai_cartoon` | `type` (style, e.g. `anime`, `3d_cartoon`, `comic`, `sketch`, `pixar`; usually preset by the template) |
+| `ai_anime` | `effect` (e.g. `shojo_manga`, `pop_art`, `watercolor_anime`; usually preset by the template) |
+| `photo_to_painting` | `option`: `cartoon`, `pencil`, `color_pencil`, `warm`, `wave`, `lavender`, `mononoke`, `scream`, `gothic` (usually preset) |
+| `face_filter` | `resource_type` 10001–10078 (the filter; usually preset), `strength` 0–1 (optional, default 0.8) |
+| `square_face` | none |
+| `image_extender` | `top`, `bottom`, `left`, `right` 0–1 (optional, default 0.1), `custom_prompt` (optional, English, 100 words max) |
 | `video_api` | none (the remote category and template are fixed by the template) |
 
 The request stays open until the result is ready: seconds for images, **up to 10 minutes for video**. Set the app's HTTP timeout accordingly (at least 11 minutes for video templates).

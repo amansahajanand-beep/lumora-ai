@@ -13,6 +13,15 @@ const oneOf = (raw, name, allowed, fallback, parse = (v) => v) => {
 
 const photo = (maxMB, formats = ["jpeg", "png"]) => ({ maxMB, formats });
 
+const CARTOON_TYPES = ["jpcartoon","anime","retro_anime_90s","shoujo_manga","black_white_manga","korean_webtoon","hkcartoon","hongkong","amcartoon","comic","classic_cartoon","tccartoon","ukiyoe_cartoon","animation3d","3d_cartoon","3d","3d_game","pixar","pixar_plus","handdrawn","sketch","pencil_drawing_2","colored_pencil","watercolor","gouache","oil_painting","pastel_drawing","ink_wash","claborate","paper_cut","fashion_illustration","concept_art","flat_vector","sticker_cartoon","low_poly","pixel_art","clay_animation","felt_doll","western","angel","demon","avatar","cyberpunk","steampunk","noir_comic","bopu_cartoon","crayon_childlike","artstyle","famous"];
+const ANIME_EFFECTS = ["3d_fairytale","ancient_chinese","anime_genz","apocalyptic_comic","clay_cartoon","colored_pencil","colorful_cartoon","cyberpunk_anime","dark_fantasy","dunhuang_comic","elegant_chinese","elf_fantasy","epic_battle_comic","fairy_tale_princess","fashion_illustration","fantasy_anime","felt_cartoon","fresh_illustration","future_technology","gongbi_comic","graffiti_comic","idol_anime","ink_comic","ink_line_art","korean_webtoon","low_poly_cartoon","magical_girl","mecha_anime","noir_comic","oil_paint_comic","paper_cut_cartoon","paper_cut_comic","pastel_comic","pixel_art","pop_art","retro_anime_90s","retro_comic","romantic_webtoon","rubber_hose","seinen_manga","shojo_manga","shonen_manga","space_opera","sports_manga","steampunk_comic","sticker_cartoon","storybook","superhero_comic","vampire_comic","watercolor_anime","wuxia_comic","xianxia_anime","zombie_comic"];
+const PAINTING_OPTIONS = ["cartoon","pencil","color_pencil","warm","wave","lavender","mononoke","scream","gothic"];
+
+const required = (value, message) => {
+  if (value === undefined) throw new ApiError(400, message);
+  return value;
+};
+
 /**
  * One entry per AILab feature. `id` is the template id in data/*.json.
  *  files    - multipart fields the client sends. `upstream` is the AILab field name.
@@ -91,6 +100,113 @@ export const FEATURES = [
     // AILab: <= 3 MB, JPEG/JPG/PNG/BMP, 32..2047 px, a face >= 64x64 (max 10 faces processed).
     files: [{ field: "image", upstream: "image", required: true, ...photo(3) }],
     options: () => ({}),
+  },
+  {
+    // Lumora "AI Cartoon": photo to cartoon / anime / comic / 3D / sketch (Cartoon Yourself).
+    id: "ai_cartoon",
+    name: "Cartoon Yourself",
+    description: "Turns a portrait into a cartoon, anime, comic, 3D, pixar or sketch. Preset the style in the template (one template per style).",
+    params: [{ name: "type", label: "Style", type: "select", options: CARTOON_TYPES, hint: "required, e.g. anime, 3d_cartoon, comic, sketch" }],
+    providerPath: "/api/portrait/effects/portrait-animation",
+    // AILab: <= 5 MB, JPEG/JPG/PNG, < 4096x4096.
+    files: [{ field: "image", upstream: "image", required: true, ...photo(5) }],
+    options: (body) => ({
+      task_type: "async",
+      type: required(oneOf(body.type, "type", CARTOON_TYPES, undefined), "type (style) is required"),
+    }),
+  },
+  {
+    // Illustration styles: manga, webtoon, watercolor, storybook...
+    id: "ai_anime",
+    name: "AI Cartoon Generator",
+    description: "Anime, manga and illustration styles (async). Preset the effect in the template.",
+    params: [{ name: "effect", label: "Effect", type: "select", options: ANIME_EFFECTS, hint: "required" }],
+    providerPath: "/api/image/effects/ai-anime-generator",
+    // AILab: <= 5 MB, JPEG/JPG/PNG, < 4096x4096.
+    files: [{ field: "image", upstream: "image", required: true, ...photo(5) }],
+    options: (body) => ({
+      effect: required(oneOf(body.effect, "effect", ANIME_EFFECTS, undefined), "effect is required"),
+    }),
+  },
+  {
+    // Photo Effects (Retro / Creative / Cartoon): painting and pencil styles.
+    id: "photo_to_painting",
+    name: "Photo to Painting",
+    description: "Painting, pencil and filter styles (instant). Preset the style in the template.",
+    params: [{ name: "option", label: "Style", type: "select", options: PAINTING_OPTIONS, hint: "required" }],
+    providerPath: "/api/image/effects/image-style-conversion",
+    // AILab: <= 8 MB, PNG/JPG/JPEG/BMP, 10..5000 px, aspect ratio within 4:1. Answers base64.
+    files: [{ field: "image", upstream: "image", required: true, ...photo(8) }],
+    options: (body) => ({
+      option: required(oneOf(body.option, "option", PAINTING_OPTIONS, undefined), "option (style) is required"),
+    }),
+  },
+  {
+    // Photo Effects (Fashion / Creative / Celebration): face filters.
+    id: "face_filter",
+    name: "Face Filter",
+    description: "Applies one of AILab's face filters. resource_type is the filter id (10001-10078); use one per template.",
+    params: [
+      { name: "resource_type", label: "Filter id (10001-10078)", type: "number", min: 10001, max: 10078 },
+      { name: "strength", label: "Strength (0-1)", type: "number", min: 0, max: 1, hint: "default 0.8" },
+    ],
+    providerPath: "/api/portrait/effects/face-filter",
+    // AILab: <= 5 MB, JPEG/JPG/PNG/BMP, < 4096x4096.
+    files: [{ field: "image", upstream: "image", required: true, ...photo(5) }],
+    options: (body) => {
+      const id = Number(text(body.resource_type));
+      if (!Number.isInteger(id) || id < 10001 || id > 10078) throw new ApiError(400, "resource_type must be an integer 10001-10078");
+      const raw = text(body.strength);
+      let strength;
+      if (raw !== "") {
+        strength = Number(raw);
+        if (!Number.isFinite(strength) || strength < 0 || strength > 1) throw new ApiError(400, "strength must be between 0 and 1");
+      }
+      return { resource_type: id, strength };
+    },
+  },
+  {
+    // Photo Effects (Cartoon / Creative): rounded-square cartoon avatar.
+    id: "square_face",
+    name: "Square Face Cartoon",
+    description: "Turns a portrait into a rounded-square cartoon avatar (async).",
+    params: [],
+    providerPath: "/api/portrait/effects/ai-square-face-filter",
+    // AILab: <= 5 MB, JPEG/JPG/PNG, < 4096x4096.
+    files: [{ field: "image", upstream: "image", required: true, ...photo(5) }],
+    options: () => ({}),
+  },
+  {
+    // AI Editor / Edit category: expand the picture beyond its borders.
+    id: "image_extender",
+    name: "AI Image Extender",
+    description: "Expands the picture on any side (outpainting). Ratios are fractions of the image size, 0-1.",
+    params: [
+      { name: "top", label: "Top (0-1)", type: "number", min: 0, max: 1, hint: "default 0.1" },
+      { name: "bottom", label: "Bottom (0-1)", type: "number", min: 0, max: 1 },
+      { name: "left", label: "Left (0-1)", type: "number", min: 0, max: 1 },
+      { name: "right", label: "Right (0-1)", type: "number", min: 0, max: 1 },
+      { name: "custom_prompt", label: "Prompt (English, max 100 words)", type: "text" },
+    ],
+    providerPath: "/api/image/editing/ai-image-extender",
+    // AILab: <= 5 MB, JPEG/JPG/PNG, 64..4095 px. Answers base64.
+    files: [{ field: "image", upstream: "image", required: true, ...photo(5) }],
+    options: (body) => {
+      const out = {};
+      for (const side of ["top", "bottom", "left", "right"]) {
+        const raw = text(body[side]);
+        if (raw === "") continue;
+        const v = Number(raw);
+        if (!Number.isFinite(v) || v < 0 || v > 1) throw new ApiError(400, side + " must be between 0 and 1");
+        out[side] = v;
+      }
+      const prompt = text(body.custom_prompt);
+      if (prompt) {
+        if (prompt.split(/\s+/).length > 100) throw new ApiError(400, "custom_prompt must be 100 English words or fewer");
+        out.custom_prompt = prompt;
+      }
+      return out;
+    },
   },
   {
     // External video API (photo + category in, video out). Uses VIDEO_API_BASE_URL / VIDEO_API_KEY.
