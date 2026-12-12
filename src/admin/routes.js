@@ -14,7 +14,7 @@ import Template from "../models/Template.js";
 import { login, requireAdmin } from "./auth.js";
 import ApiUser from "../models/ApiUser.js";
 import { newKey } from "../v1/keys.js";
-import { fetchRemoteCatalog } from "../video/client.js";
+import { fetchRemoteCatalog, getJson } from "../video/client.js";
 import { spacesEnabled, uploadPublic, removeByUrl } from "../storage.js";
 
 const router = Router();
@@ -238,6 +238,13 @@ router.delete("/api-users/:id", async (req, res) => {
 // ---------- import the external video platform catalog ----------
 const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
 const titleOf = (s) => String(s).replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+// Raw JSON of the video platform (to see its real format). ?category=dance -> that category's templates.
+router.get("/video/raw", async (req, res) => {
+  const category = str(req.query.category);
+  if (category && !/^[a-z0-9_]{1,40}$/.test(category)) throw new ApiError(400, "invalid category");
+  res.json(await getJson(category ? `/v1/categories/${category}/templates` : "/v1/categories"));
+});
 
 router.post("/video/import", async (req, res) => {
   const cost = req.body?.cost_coins === undefined ? 20 : Number(req.body.cost_coins);

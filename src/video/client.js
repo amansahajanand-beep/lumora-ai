@@ -47,7 +47,7 @@ const list = (body, ...keys) => {
   return Array.isArray(body) ? body : [];
 };
 
-async function getJson(path) {
+export async function getJson(path) {
   const { baseUrl, apiKey } = config.video;
   if (!baseUrl || !apiKey) throw new ApiError(500, "VIDEO_API_BASE_URL / VIDEO_API_KEY are not configured");
   try {

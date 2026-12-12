@@ -3,6 +3,7 @@ const app = document.getElementById("app");
 let token = sessionStorage.getItem("admin_token") || "";
 let tab = "templates";
 let features = [], categories = [], templates = [], apiUsers = [];
+let rawJson = ""; // last "View video API JSON" result
 let newKey = null; // shown once after creating an API user
 let notice = null;
 
@@ -75,8 +76,16 @@ function templatesView() {
   const feat = (id) => features.find((f) => f.id === id)?.name || id;
   return [
     h("div", { class: "row" }, h("h2", {}, `Templates (${templates.length})`),
+      h("button", { onclick: async () => {
+        const c = prompt("Video platform category id (empty = list of categories):", "");
+        if (c === null) return;
+        try { rawJson = JSON.stringify((await api("GET", "/video/raw" + (c ? "?category=" + encodeURIComponent(c.trim()) : ""))), null, 2); say("Video API response below", true); }
+        catch (e) { rawJson = ""; say(e.message, false); }
+        render();
+      } }, "View video API JSON"), " ",
       h("button", { onclick: () => confirm("Import all categories and templates from the video platform? Existing ones are kept.") && run(async () => { const r = await api("POST", "/video/import", {}); say(`Imported ${r.templates} templates, ${r.categories} categories (${r.skipped} skipped)`, true); }) }, "Import from video platform"), " ",
       h("button", { class: "primary", onclick: () => { editing = { isNew: true, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
+    rawJson && h("pre", { style: "background:#111;color:#c6f432;padding:12px;border-radius:8px;overflow:auto;max-height:420px;user-select:all" }, rawJson),
     h("table", {},
       h("thead", {}, h("tr", {}, ...["", "Name", "Category", "AILab API", "Preset", "Coins", "Active", ""].map((t) => h("th", {}, t)))),
       h("tbody", {}, templates.map((t) => h("tr", { class: t.active ? "" : "off" },

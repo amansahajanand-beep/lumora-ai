@@ -333,6 +333,11 @@ test("video API template: remote category preset, photo sent, polled, video URL 
 test("admin: import the video platform catalog (idempotent) and list it in the app", async () => {
   const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
   const auth = { Authorization: `Bearer ${body.token}` };
+  const raw = await request(app).get("/admin/api/video/raw").set(auth).expect(200);
+  assert.deepEqual(raw.body.categories, [{ id: "dance", count: 2 }]);
+  const rawT = await request(app).get("/admin/api/video/raw?category=dance").set(auth).expect(200);
+  assert.equal(rawT.body.templates.length, 2);
+  await request(app).get("/admin/api/video/raw?category=../x").set(auth).expect(400);
   const r1 = await request(app).post("/admin/api/video/import").set(auth).send({ cost_coins: 15 }).expect(200);
   assert.deepEqual([r1.body.categories, r1.body.templates], [1, 2]);
   const r2 = await request(app).post("/admin/api/video/import").set(auth).send({}).expect(200);
