@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import { config } from "./config.js";
-import { isSpacesUrl } from "./storage.js";
 import { FEATURES, featureById } from "./ailab/features.js";
 import Category from "./models/Category.js";
 import Template from "./models/Template.js";
@@ -69,7 +68,8 @@ export function toDto(template, req) {
   const { options, active, order, ...rest } = template; // eslint-disable-line no-unused-vars
   const feature = featureById(template.feature);
   let preview = rest.preview_url || "";
-  const pathOnly = isSpacesUrl(preview) ? "" : preview.replace(/^https?:\/\/[^/]+/i, ""); // Spaces URLs stay absolute
+  const external = /^https?:\/\//i.test(preview) && !/YOUR-CDN/i.test(preview); // Spaces / remote URLs stay as they are
+  const pathOnly = external ? "" : preview.replace(/^https?:\/\/[^/]+/i, "");
   const base = config.cdnBase || (req ? `${(req.get("x-forwarded-proto") || req.protocol).split(",")[0]}://${req.get("host")}` : "");
   // Fields the app still has to send itself (not fixed by the preset).
   const fields = (feature?.params || []).filter((p) => !(p.name in (options || {}))).map((p) => p.name);

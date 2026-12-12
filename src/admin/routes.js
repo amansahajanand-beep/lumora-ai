@@ -14,6 +14,7 @@ import Template from "../models/Template.js";
 import { login, requireAdmin } from "./auth.js";
 import ApiUser from "../models/ApiUser.js";
 import { newKey } from "../v1/keys.js";
+import { fetchRemoteCatalog } from "../video/client.js";
 import { spacesEnabled, uploadPublic, removeByUrl } from "../storage.js";
 
 const router = Router();
@@ -232,6 +233,41 @@ router.delete("/api-users/:id", async (req, res) => {
   const r = await ApiUser.deleteOne({ key_id: req.params.id });
   if (!r.deletedCount) throw new ApiError(404, "API user not found");
   res.json({ success: true });
+});
+
+// ---------- import the external video platform catalog ----------
+const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+const titleOf = (s) => String(s).replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+router.post("/video/import", async (req, res) => {
+  const cost = req.body?.cost_coins === undefined ? 20 : Number(req.body.cost_coins);
+  if (!Number.isInteger(cost) || cost < 0) throw new ApiError(400, "cost_coins must be an integer >= 0");
+  const remote = await fetchRemoteCatalog();
+  let categories = 0;
+  let templates = 0;
+  let skipped = 0;
+  let order = await Template.countDocuments();
+  for (const rc of remote) {
+    const catSlug = slugOf(rc.id);
+    if (!SLUG.test(catSlug)) { skipped++; continue; }
+    if (!(await Category.exists({ slug: catSlug }))) {
+      await Category.create({ slug: catSlug, name: rc.name || titleOf(rc.id), order: await Category.countDocuments() });
+      categories++;
+    }
+    // a category without a template list still gets one template that uses the remote default
+    for (const rt of rc.templates.length ? rc.templates : [{ id: "", name: "", preview: "" }]) {
+      const slug = slugOf(rt.id ? `${catSlug}_${rt.id}` : catSlug);
+      if (!SLUG.test(slug) || (await Template.exists({ slug }))) { skipped++; continue; }
+      const preview = typeof rt.preview === "string" && /^https?:\/\/\S+$/i.test(rt.preview) ? rt.preview : "";
+      await Template.create({
+        slug, name: rt.name || titleOf(rt.id || rc.id), category: catSlug, feature: "video_api", cost_coins: cost,
+        options: { category: rc.id, ...(rt.id && /^[A-Za-z0-9_.-]{1,64}$/.test(rt.id) ? { template: rt.id } : {}) },
+        preview_url: preview, order: order++,
+      });
+      templates++;
+    }
+  }
+  res.json({ success: true, categories, templates, skipped });
 });
 
 export default router;

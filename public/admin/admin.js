@@ -75,6 +75,7 @@ function templatesView() {
   const feat = (id) => features.find((f) => f.id === id)?.name || id;
   return [
     h("div", { class: "row" }, h("h2", {}, `Templates (${templates.length})`),
+      h("button", { onclick: () => confirm("Import all categories and templates from the video platform? Existing ones are kept.") && run(async () => { const r = await api("POST", "/video/import", {}); say(`Imported ${r.templates} templates, ${r.categories} categories (${r.skipped} skipped)`, true); }) }, "Import from video platform"), " ",
       h("button", { class: "primary", onclick: () => { editing = { isNew: true, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
     h("table", {},
       h("thead", {}, h("tr", {}, ...["", "Name", "Category", "AILab API", "Preset", "Coins", "Active", ""].map((t) => h("th", {}, t)))),

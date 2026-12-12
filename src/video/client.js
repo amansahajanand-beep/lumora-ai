@@ -42,6 +42,38 @@ export function extractVideoUrl(body) {
   return url;
 }
 
+const list = (body, ...keys) => {
+  for (const k of keys) if (Array.isArray(body?.[k])) return body[k];
+  return Array.isArray(body) ? body : [];
+};
+
+async function getJson(path) {
+  const { baseUrl, apiKey } = config.video;
+  if (!baseUrl || !apiKey) throw new ApiError(500, "VIDEO_API_BASE_URL / VIDEO_API_KEY are not configured");
+  try {
+    return (await axios.get(`${baseUrl}${path}`, { headers: { "X-API-Key": apiKey }, timeout: 30 * 1000 })).data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
+/** Remote catalog: [{ id, templates: [{ id, name, preview }] }] */
+export async function fetchRemoteCatalog() {
+  const cats = list(await getJson("/v1/categories"), "categories", "data");
+  const out = [];
+  for (const c of cats) {
+    const id = String(c.id ?? c.slug ?? c.category ?? "");
+    if (!id) continue;
+    const tpls = list(await getJson(`/v1/categories/${encodeURIComponent(id)}/templates`), "templates", "data", "items").map((t) => ({
+      id: String(t.id ?? t.template_id ?? t.slug ?? ""),
+      name: String(t.name ?? t.title ?? ""),
+      preview: t.preview_url ?? t.preview ?? t.thumbnail_url ?? t.thumbnail ?? t.image ?? "",
+    })).filter((t) => t.id);
+    out.push({ id, name: String(c.name ?? ""), templates: tpls });
+  }
+  return out;
+}
+
 /**
  * Starts a video on the remote API and waits for it.
  * @param files  [{ path, filename, mimetype }]  the photo(s)

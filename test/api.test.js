@@ -38,6 +38,10 @@ before(async () => {
       if (req.url.startsWith("/api/common/query-async-task-result")) {
         return res.end(JSON.stringify({ error_code: 0, task_status: 2, data: { image: "https://cdn.ailab/result.png" } }));
       }
+      if (req.method === "GET" && req.url === "/v1/categories") return res.end(JSON.stringify({ categories: [{ id: "dance", count: 2 }] }));
+      if (req.method === "GET" && req.url === "/v1/categories/dance/templates") {
+        return res.end(JSON.stringify({ templates: [{ id: "t1", name: "Salsa", preview_url: "https://remote.example/salsa.jpg" }, { id: "t2", name: "Tango" }] }));
+      }
       if (req.url.startsWith("/v1/")) { // fake external video API
         videoCalls.push({ method: req.method, url: req.url, key: req.headers["x-api-key"] });
         if (req.method === "POST") return res.end(JSON.stringify({ task_id: "vid-1", status: "processing" }));
@@ -321,4 +325,21 @@ test("video API template: remote category preset, photo sent, polled, video URL 
   assert.match(videoCalls[0].url, /^\/v1\/categories\/dance\/generate\?template=t1$/);
   assert.equal(videoCalls[0].key, "mtk_test_secret");
   await request(app).delete("/admin/api/templates/dance_one").set(auth).expect(200);
+});
+
+test("admin: import the video platform catalog (idempotent) and list it in the app", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+  const r1 = await request(app).post("/admin/api/video/import").set(auth).send({ cost_coins: 15 }).expect(200);
+  assert.deepEqual([r1.body.categories, r1.body.templates], [1, 2]);
+  const r2 = await request(app).post("/admin/api/video/import").set(auth).send({}).expect(200);
+  assert.deepEqual([r2.body.categories, r2.body.templates, r2.body.skipped], [0, 0, 2]);
+  const cats = await request(app).get("/api/categories").expect(200);
+  assert.equal(cats.body.data.find((c) => c.id === "dance").imageCount, 2);
+  const list = await request(app).get("/api/images?category=dance").expect(200);
+  const salsa = list.body.data.find((t) => t.id === "dance_t1");
+  assert.equal(salsa.feature, "video_api");
+  assert.equal(salsa.cost_coins, 15);
+  assert.equal(salsa.preview_url, "https://remote.example/salsa.jpg");
+  assert.equal(list.body.data.find((t) => t.id === "dance_t2").name, "Tango");
 });
