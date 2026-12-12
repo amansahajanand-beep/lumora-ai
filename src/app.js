@@ -7,6 +7,7 @@ import { config } from "./config.js";
 import { tokensEnabled } from "./db.js";
 import { cleanupResults } from "./results.js";
 import routes from "./routes/index.js";
+import v1Routes from "./v1/routes.js";
 import adminRoutes from "./admin/routes.js";
 
 export function createApp() {
@@ -31,6 +32,7 @@ export function createApp() {
   });
 
   app.use("/api", routes);
+  app.use("/v1", v1Routes);
   app.use("/admin/api", adminRoutes);
   app.get("/admin", (req, res) => res.redirect("/admin/index.html"));
 
