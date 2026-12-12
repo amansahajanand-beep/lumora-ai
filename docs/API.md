@@ -5,12 +5,32 @@ Written for: the developer of the mobile app that uses this backend.
 Base URL: `https://lumoraai.triviawealth.com`  
 All requests and responses are JSON unless noted. No API key is needed for the app endpoints; usage is metered by `device_id` (tokens). For other companies that call this backend with a key, see [API_V1.md](API_V1.md).
 
+## Image and video: two separate APIs
+
+Photo effects and video effects are different templates with different endpoints. Use the family that matches the screen:
+
+| | Image templates (photo effects, AI tools) | Video templates (video effects) |
+|---|---|---|
+| Categories | `GET /api/image/categories` | `GET /api/video/categories` |
+| Templates of a category | `GET /api/image/templates?category={id}` | `GET /api/video/templates?category={id}` |
+| One template | `GET /api/image/templates/{id}` | `GET /api/video/templates/{id}` |
+| Generate | `POST /api/image/templates/{id}/generate` | `POST /api/video/templates/{id}/generate` |
+| Result | `{ "success": true, "image": "https://…" }` | `{ "success": true, "video": "https://…" }` |
+| How long | seconds | up to 10 minutes (set the HTTP timeout to at least 11 minutes) |
+| Provider | AILab | the video platform |
+
+Every template also has a `type` (`"image"` or `"video"`) and an `endpoint` that is already the right generate path, so the app can simply POST to `endpoint`. Using the wrong family returns `404 WRONG_TEMPLATE_TYPE` and the message names the correct path.
+
+The older shared routes (`/api/categories`, `/api/images`, `/api/templates/{id}/generate`) still work and cover both types, so existing app builds are not affected.
+
 ## Flow
 
 1. First launch: `POST /api/register-device` with a stable `device_id` → the device gets the welcome tokens.
-2. `GET /api/categories`, then `GET /api/images?category=<id>` → show templates (preview image, name, price).
-3. The user picks a template and a photo → `POST /api/templates/{id}/generate`.
-4. Show the returned `image` (or `video`) and the new token balance.
+2. Image screens: `GET /api/image/categories`, then `GET /api/image/templates?category=<id>`.
+   Video screens: `GET /api/video/categories`, then `GET /api/video/templates?category=<id>`.
+   Show each template's preview image, name and price.
+3. The user picks a template and a photo → `POST` to the template's `endpoint`.
+4. Show the returned `image` or `video` and the new token balance.
 
 ## Tokens
 
@@ -25,10 +45,11 @@ Each generation costs the template's `cost_coins`, charged before the work start
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/categories` | `{ "data": [ { "id", "name", "subTitle", "imageCount" } ] }` — only categories that are active |
-| `GET /api/categories/{id}` | one category |
-| `GET /api/images?category={id}&page=1&limit=20` | `{ "data": [template], "pagination": { currentPage, limit, totalCount, totalPages, hasNextPage, hasPrevPage, nextPage, prevPage } }`. `limit` is 1–50. `category` is optional. |
-| `GET /api/images/{id}` | `{ "data": template }` |
+| `GET /api/image/categories`, `GET /api/video/categories` | `{ "data": [ { "id", "name", "subTitle", "imageCount" } ] }`: active categories that have at least one template of that type. `imageCount` is the number of templates of that type |
+| `GET /api/image/categories/{id}`, `GET /api/video/categories/{id}` | one category |
+| `GET /api/image/templates?category={id}&page=1&limit=20`, `GET /api/video/templates?…` | `{ "data": [template], "pagination": { currentPage, limit, totalCount, totalPages, hasNextPage, hasPrevPage, nextPage, prevPage } }`. `limit` is 1–50. `category` is optional. |
+| `GET /api/image/templates/{id}`, `GET /api/video/templates/{id}` | `{ "data": template }` |
+| `GET /api/categories`, `GET /api/images`, `GET /api/images/{id}` | the older shared versions: both types mixed together |
 
 A template:
 
@@ -39,24 +60,25 @@ A template:
   "tagline": "See yourself at any age",
   "category": "ai_tools",
   "feature": "ai_future_you",
+  "type": "image",
   "preview_url": "https://…/templates/ai_future_you.jpg",
   "cost_coins": 10,
   "gender": "all",
   "min_people": 1,
   "aspect_ratio": "9:16",
-  "endpoint": "/api/templates/ai_future_you/generate",
+  "endpoint": "/api/image/templates/ai_future_you/generate",
   "num_inputs": 1,
   "fields": ["action_type", "age", "gender", "quality_control"]
 }
 ```
 
-- `feature` tells what the template produces. `video_api` templates return a **video**; all others return an image.
+- `type` is `"video"` for templates that return a video and `"image"` for all others. `feature` is the effect behind it.
 - `fields` are the extra form fields the app must send (the ones the template does not fix itself).
 - `num_inputs` is the number of photos to collect (currently always 1).
 
 ## Generate
 
-`POST /api/templates/{id}/generate` — `multipart/form-data`
+`POST /api/image/templates/{id}/generate` for an image template, `POST /api/video/templates/{id}/generate` for a video template (or just POST to the template's `endpoint`). Both take `multipart/form-data` with the same parts:
 
 | Part | Required | Meaning |
 |---|---|---|
@@ -96,8 +118,12 @@ Success for a video template:
 Result files are kept for about 24 hours: download or save them in the app.
 
 ```bash
-curl -X POST https://lumoraai.triviawealth.com/api/templates/ai_future_you/generate \
+# image
+curl -X POST https://lumoraai.triviawealth.com/api/image/templates/ai_future_you/generate \
   -F device_id=abc-123 -F image=@photo.jpg -F age=70
+# video (can take minutes)
+curl -m 900 -X POST https://lumoraai.triviawealth.com/api/video/templates/dance_t1/generate \
+  -F device_id=abc-123 -F image=@photo.jpg
 ```
 
 ## Errors
@@ -109,7 +135,7 @@ Generate/token (POST) errors: `{ "success": false, "error": "message", "code": "
 |---|---|---|
 | 400 | `DEVICE_ID_REQUIRED`, `DEVICE_ID_INVALID`, `IMAGE_REQUIRED`, `VALIDATION_ERROR` | missing or invalid input. A 400 costs no tokens |
 | 402 | `INSUFFICIENT_TOKENS` | body also has `tokens` (balance) and `required` (price) |
-| 404 | `TEMPLATE_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `IMAGE_NOT_FOUND` | unknown or inactive id |
+| 404 | `TEMPLATE_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `IMAGE_NOT_FOUND`, `WRONG_TEMPLATE_TYPE` | unknown or inactive id, or an image template sent to the video API (or the other way round); the message names the right path |
 | 413 / 415 | | photo too large / not a supported image |
 | 422 | | the AI provider rejected the photo (for example no face found); the message says why. Tokens refunded |
 | 429 | | rate limited |

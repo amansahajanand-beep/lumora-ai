@@ -1,19 +1,34 @@
 import * as cat from "../catalog.js";
 import { ApiError } from "../errors.js";
 
-export const listCategories = async (req, res) => {
-  res.json({ data: await cat.listCategories() });
-};
+/** Catalog handlers. kind = "image" | "video" serves only that type; undefined serves everything (the older /api/images routes). */
+export const catalogFor = (kind) => ({
+  listCategories: async (req, res) => {
+    res.json({ data: await cat.listCategories(kind) });
+  },
 
-export const getCategory = async (req, res) => {
-  const category = (await cat.listCategories()).find((c) => c.id === req.params.id);
-  if (!category) throw new ApiError(404, "Category not found", "CATEGORY_NOT_FOUND");
-  res.json({ data: category });
-};
+  getCategory: async (req, res) => {
+    const category = (await cat.listCategories(kind)).find((c) => c.id === req.params.id);
+    if (!category) throw new ApiError(404, "Category not found", "CATEGORY_NOT_FOUND");
+    res.json({ data: category });
+  },
 
-export const listImages = async (req, res) => {
+  listTemplates: (req, res) => listTemplatesOf(kind, req, res),
+
+  getTemplate: async (req, res) => {
+    const template = await cat.findTemplate(req.params.id, kind);
+    if (!template) throw new ApiError(404, `${kind ? kind[0].toUpperCase() + kind.slice(1) : "Image"} template not found`, "TEMPLATE_NOT_FOUND");
+    res.json({ data: cat.toDto(template, req) });
+  },
+});
+
+export const { listCategories, getCategory } = catalogFor(undefined);
+
+export const listImages = (req, res) => listTemplatesOf(undefined, req, res);
+
+async function listTemplatesOf(kind, req, res) {
   const { category } = req.query;
-  if (category && !(await cat.listCategories()).some((c) => c.id === category)) {
+  if (category && !(await cat.listCategories(kind)).some((c) => c.id === category)) {
     throw new ApiError(404, "Category not found", "CATEGORY_NOT_FOUND");
   }
 
@@ -23,7 +38,7 @@ export const listImages = async (req, res) => {
     throw new ApiError(400, "page must be >= 1 and limit must be 1-50", "VALIDATION_ERROR");
   }
 
-  const all = await cat.listTemplates(category);
+  const all = await cat.listTemplates(category, kind);
   const totalPages = Math.max(1, Math.ceil(all.length / limit));
   const items = all.slice((page - 1) * limit, page * limit).map((t) => cat.toDto(t, req));
 

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { config } from "./config.js";
-import { FEATURES, featureById } from "./ailab/features.js";
+import { FEATURES, featureById, kindOf } from "./ailab/features.js";
 import Category from "./models/Category.js";
 import Template from "./models/Template.js";
 
@@ -49,18 +49,21 @@ export async function allTemplates() {
 }
 
 /** What the app sees: active only. */
-export async function listCategories() {
+const typeOf = (t) => kindOf(featureById(t.feature));
+
+/** kind = "image" | "video" limits the result to that type; categories with no template of it are left out. */
+export async function listCategories(kind) {
   const [cats, tpls] = await Promise.all([allCategories(), allTemplates()]);
   return cats.filter((c) => c.active).map((c) => ({
     id: c.id, name: c.name, subTitle: c.subTitle,
-    imageCount: tpls.filter((t) => t.active && t.category === c.id).length,
-  }));
+    imageCount: tpls.filter((t) => t.active && t.category === c.id && (!kind || typeOf(t) === kind)).length,
+  })).filter((c) => !kind || c.imageCount > 0);
 }
-export async function listTemplates(category) {
-  return (await allTemplates()).filter((t) => t.active && (!category || t.category === category));
+export async function listTemplates(category, kind) {
+  return (await allTemplates()).filter((t) => t.active && (!category || t.category === category) && (!kind || typeOf(t) === kind));
 }
-export async function findTemplate(id) {
-  return (await listTemplates()).find((t) => t.id === id) || null;
+export async function findTemplate(id, kind) {
+  return (await listTemplates(undefined, kind)).find((t) => t.id === id) || null;
 }
 
 /** Public shape: no preset options, a POST endpoint, and how many photos the screen should collect. */
@@ -73,10 +76,12 @@ export function toDto(template, req) {
   const base = config.cdnBase || (req ? `${(req.get("x-forwarded-proto") || req.protocol).split(",")[0]}://${req.get("host")}` : "");
   // Fields the app still has to send itself (not fixed by the preset).
   const fields = (feature?.params || []).filter((p) => !(p.name in (options || {}))).map((p) => p.name);
+  const type = kindOf(feature);
   return {
     ...rest,
+    type, // "image" or "video"
     preview_url: pathOnly ? `${base}${pathOnly}` : preview,
-    endpoint: `/api/templates/${template.id}/generate`,
+    endpoint: `/api/${type}/templates/${template.id}/generate`,
     num_inputs: feature?.files.length ?? 1,
     fields,
   };

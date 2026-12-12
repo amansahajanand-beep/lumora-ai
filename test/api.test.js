@@ -109,7 +109,8 @@ test("AI Tools category lists the 3 seeded tools", async () => {
   const list = await request(app).get("/api/images?category=ai_tools").expect(200);
   assert.deepEqual(list.body.data.map((t) => t.name), ["Change Background", "AI Enhancement", "AI Future You"]);
   const t = list.body.data[2];
-  assert.equal(t.endpoint, gen("ai_future_you"));
+  assert.equal(t.endpoint, "/api/image/templates/ai_future_you/generate");
+  assert.equal(t.type, "image");
   assert.deepEqual(t.fields, ["action_type", "age", "gender", "quality_control"]);
   assert.match(t.preview_url, /^https:\/\/cdn\.example\.com\/templates\//);
   assert.equal(t.options, undefined);
@@ -308,6 +309,57 @@ test("admin + app: the new AILab features validate input and return images", asy
   for (const id of ["x_cartoon", "x_anime", "x_paint", "x_filter", "x_square", "x_extend"]) {
     await request(app).delete(`/admin/api/templates/${id}`).set(auth).expect(200);
   }
+});
+
+// ---- separate image / video endpoints ----
+
+test("/api/image/* and /api/video/*: separate catalogs and generate routes, old route still works", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+
+  await request(app).post("/admin/api/categories").set(auth).send({ id: "clips", name: "Clips" }).expect(201);
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "clip_dance", name: "Dance", category: "clips", feature: "video_api", cost_coins: 4, options: { category: "dance" } }).expect(201);
+
+  // image catalog: only image templates/categories
+  const imgCats = await request(app).get("/api/image/categories").expect(200);
+  assert.deepEqual(imgCats.body.data.map((c) => c.id), ["ai_tools"]);
+  const imgList = await request(app).get("/api/image/templates").expect(200);
+  assert.ok(imgList.body.data.length >= 3 && imgList.body.data.every((t) => t.type === "image"));
+  assert.ok(imgList.body.data.every((t) => t.endpoint.startsWith("/api/image/templates/")));
+  await request(app).get("/api/image/templates/clip_dance").expect(404);
+
+  // video catalog: only video templates/categories
+  const vidCats = await request(app).get("/api/video/categories").expect(200);
+  assert.deepEqual(vidCats.body.data.map((c) => c.id), ["clips"]);
+  assert.equal(vidCats.body.data[0].imageCount, 1);
+  const vidList = await request(app).get("/api/video/templates?category=clips").expect(200);
+  assert.deepEqual(vidList.body.data.map((t) => [t.id, t.type, t.endpoint]), [["clip_dance", "video", "/api/video/templates/clip_dance/generate"]]);
+  await request(app).get("/api/video/categories/ai_tools").expect(404);
+  await request(app).get("/api/video/templates?category=ai_tools").expect(404);
+  const one = await request(app).get("/api/video/templates/clip_dance").expect(200);
+  assert.equal(one.body.data.type, "video");
+  await request(app).get("/api/video/templates/ai_enhancement").expect(404);
+
+  // generate: each family accepts only its own type, and tells you where the other one lives
+  const wrongV = await request(app).post("/api/video/templates/ai_enhancement/generate").field("device_id", dev()).attach("image", PNG, "p.png").expect(404);
+  assert.equal(wrongV.body.code, "WRONG_TEMPLATE_TYPE");
+  assert.match(wrongV.body.error, /\/api\/image\/templates\/ai_enhancement\/generate/);
+  const wrongI = await request(app).post("/api/image/templates/clip_dance/generate").field("device_id", dev()).attach("image", PNG, "p.png").expect(404);
+  assert.match(wrongI.body.error, /\/api\/video\/templates\/clip_dance\/generate/);
+
+  const img = await request(app).post("/api/image/templates/ai_enhancement/generate").field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.equal(img.body.image, "https://cdn.ailab/result.png");
+  const vid = await request(app).post("/api/video/templates/clip_dance/generate").field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.equal(vid.body.video, "https://cdn.video/out.mp4");
+
+  // the old shared route still serves both
+  await request(app).post("/api/templates/ai_enhancement/generate").field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  const oldV = await request(app).post("/api/templates/clip_dance/generate").field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.ok(oldV.body.video);
+
+  await request(app).delete("/admin/api/templates/clip_dance").set(auth).expect(200);
+  await request(app).delete("/admin/api/categories/clips").set(auth).expect(200);
 });
 
 // ---- /v1 (X-API-Key, async tasks) ----

@@ -211,6 +211,7 @@ export const FEATURES = [
   {
     // External video API (photo + category in, video out). Uses VIDEO_API_BASE_URL / VIDEO_API_KEY.
     id: "video_api",
+    kind: "video",
     name: "Video API (external)",
     description: "Sends the photo to the external video API and returns a video URL. Set the remote category (and optionally the remote template) as preset values.",
     params: [
@@ -230,3 +231,6 @@ export const FEATURES = [
 ];
 
 export const featureById = (id) => FEATURES.find((f) => f.id === id);
+
+/** "video" for templates that return a video (video_api), "image" for everything else. */
+export const kindOf = (feature) => (feature?.kind === "video" ? "video" : "image");
