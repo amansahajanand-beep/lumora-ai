@@ -12,6 +12,8 @@ import { allCategories, allTemplates, tplOut } from "../catalog.js";
 import Category from "../models/Category.js";
 import Template from "../models/Template.js";
 import { login, requireAdmin } from "./auth.js";
+import ApiUser from "../models/ApiUser.js";
+import { newKey } from "../v1/keys.js";
 import { spacesEnabled, uploadPublic, removeByUrl } from "../storage.js";
 
 const router = Router();
@@ -182,5 +184,51 @@ router.post("/templates/:id/preview", (req, res, next) => previewUpload(req, res
     if (file) fs.unlink(file.path, () => {});
   }
 }));
+
+// ---------- API users (external platforms calling /v1 with X-API-Key) ----------
+const apiUserOut = (u) => ({
+  id: u.key_id, name: u.name, key_preview: `lumo_${u.key_id}_…`, credits: u.credits, active: u.active,
+  requests: u.requests || 0, last_used_at: u.last_used_at || null, created_at: u.createdAt,
+});
+const credits = (v) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0) throw new ApiError(400, "credits must be an integer >= 0");
+  return n;
+};
+
+router.get("/api-users", async (req, res) => {
+  res.json({ data: (await ApiUser.find().sort({ createdAt: -1 }).lean()).map(apiUserOut) });
+});
+
+router.post("/api-users", async (req, res) => {
+  const name = str(req.body?.name);
+  if (!name) throw new ApiError(400, "name is required");
+  const { key, key_id, secret_hash } = newKey();
+  const u = await ApiUser.create({ name, key_id, secret_hash, credits: req.body?.credits === undefined ? 0 : credits(req.body.credits) });
+  res.status(201).json({ success: true, key, data: apiUserOut(u.toObject()) }); // the key is shown only now
+});
+
+router.put("/api-users/:id", async (req, res) => {
+  const b = req.body || {};
+  const set = {};
+  const inc = {};
+  if (b.name !== undefined) { set.name = str(b.name); if (!set.name) throw new ApiError(400, "name is required"); }
+  if (b.active !== undefined) set.active = b.active === true || b.active === "true";
+  if (b.credits !== undefined) set.credits = credits(b.credits);          // set the balance
+  if (b.add_credits !== undefined) { const n = Number(b.add_credits); if (!Number.isInteger(n)) throw new ApiError(400, "add_credits must be an integer"); inc.credits = n; }
+  const update = { ...(Object.keys(set).length ? { $set: set } : {}), ...(Object.keys(inc).length ? { $inc: inc } : {}) };
+  if (!Object.keys(update).length) throw new ApiError(400, "Nothing to update");
+  // never let a top-up/deduction push the balance below zero
+  const filter = { key_id: req.params.id, ...(inc.credits < 0 ? { credits: { $gte: -inc.credits } } : {}) };
+  const u = await ApiUser.findOneAndUpdate(filter, update, { returnDocument: "after", lean: true });
+  if (!u) throw new ApiError(404, "API user not found (or balance too low for that deduction)");
+  res.json({ success: true, data: apiUserOut(u) });
+});
+
+router.delete("/api-users/:id", async (req, res) => {
+  const r = await ApiUser.deleteOne({ key_id: req.params.id });
+  if (!r.deletedCount) throw new ApiError(404, "API user not found");
+  res.json({ success: true });
+});
 
 export default router;

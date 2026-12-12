@@ -5,15 +5,18 @@ import { config } from "./config.js";
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 
+/** Public base URL: CDN_BASE_URL, or this server (behind nginx: X-Forwarded-Proto + Host). */
+export const baseUrlFor = (req) =>
+  config.cdnBase || `${(req.get("x-forwarded-proto") || req.protocol).split(",")[0]}://${req.get("host")}`;
+
 /** Saves a base64 result (Age & Gender Swap returns base64, not a URL) and returns its public URL. */
-export async function saveBase64Result(base64, req) {
+export async function saveBase64Result(base64, base) {
   const clean = base64.replace(/^data:image\/\w+;base64,/, "");
   const buf = Buffer.from(clean, "base64");
   const ext = buf[0] === 0x89 ? "png" : "jpg";
   fs.mkdirSync(config.resultsDir, { recursive: true });
   const name = `${crypto.randomUUID()}.${ext}`;
   await fs.promises.writeFile(path.join(config.resultsDir, name), buf);
-  const base = config.cdnBase || `${(req.get("x-forwarded-proto") || req.protocol).split(",")[0]}://${req.get("host")}`;
   return `${base}/results/${name}`;
 }
 

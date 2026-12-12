@@ -218,3 +218,80 @@ test("admin: create a preset template, upload preview, use it from the app, dele
   const cats = await request(app).get("/api/categories").expect(200);
   assert.equal(cats.body.data[0].imageCount, 3);
 });
+
+// ---- /v1 (X-API-Key, async tasks) ----
+
+const waitTask = async (key, id) => {
+  for (let i = 0; i < 100; i++) {
+    const r = await request(app).get(`/v1/generate/${id}`).set("X-API-Key", key).expect(200);
+    if (r.body.status !== "processing") return r.body;
+    await new Promise((res) => setTimeout(res, 20));
+  }
+  throw new Error("task did not finish");
+};
+
+test("v1: keys, categories, generate + poll, charging and refund", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+
+  await request(app).get("/v1/categories").expect(401);
+  await request(app).get("/v1/categories").set("X-API-Key", "lumo_00000000_" + "0".repeat(48)).expect(401);
+
+  const made = await request(app).post("/admin/api/api-users").set(auth).send({ name: "Acme", credits: 25 }).expect(201);
+  const key = made.body.key;
+  assert.match(key, /^lumo_[a-f0-9]{8}_[a-f0-9]{48}$/);
+  const keyId = made.body.data.id;
+  const listed = await request(app).get("/admin/api/api-users").set(auth).expect(200);
+  assert.ok(!JSON.stringify(listed.body).includes(key.split("_")[2]), "secret is never listed");
+  const hdr = { "X-API-Key": key };
+
+  const cats = await request(app).get("/v1/categories").set(hdr).expect(200);
+  assert.deepEqual(cats.body.categories.find((c) => c.id === "ai_tools").count >= 3, true);
+  const tpls = await request(app).get("/v1/categories/ai_tools/templates").set(hdr).expect(200);
+  assert.equal(tpls.body.templates[0].id, "change_background");
+  await request(app).get("/v1/categories/nope/templates").set(hdr).expect(404);
+  await request(app).post("/v1/categories/nope/generate").set(hdr).attach("image", PNG, "p.png").expect(404);
+  await request(app).post("/v1/categories/ai_tools/generate?template=zzz").set(hdr).attach("image", PNG, "p.png").expect(404);
+
+  // default template = first of the category (10 coins); answered 202, result by polling
+  received.length = 0;
+  const started = await request(app).post("/v1/categories/ai_tools/generate").set(hdr).attach("image", PNG, "p.png").expect(202);
+  assert.equal(started.body.status, "processing");
+  assert.equal(started.body.credits, 15);
+  const done = await waitTask(key, started.body.task_id);
+  assert.equal(done.status, "succeeded");
+  assert.equal(done.image, "https://cdn.ailab/result.png");
+  assert.equal(received[0].path, "/api/cutout/general/universal-background-removal");
+
+  // validation is synchronous and costs nothing
+  await request(app).post("/v1/categories/ai_tools/generate?template=ai_future_you").set(hdr).attach("image", PNG, "p.png").expect(400);
+  await request(app).post("/v1/categories/ai_tools/generate").set(hdr).expect(400);
+  // chosen template + per-request field; base64 result is hosted
+  const fy = await request(app).post("/v1/categories/ai_tools/generate?template=ai_future_you").set(hdr).field("age", "60").attach("image", PNG, "p.png").expect(202);
+  assert.equal(fy.body.credits, 5);
+  const fyDone = await waitTask(key, fy.body.task_id);
+  assert.match(fyDone.image, /\/results\/[\w-]+\.png$/);
+
+  // not enough credits (5 < 10)
+  const poor = await request(app).post("/v1/categories/ai_tools/generate").set(hdr).attach("image", PNG, "p.png").expect(402);
+  assert.equal(poor.body.error.code, "INSUFFICIENT_CREDITS");
+
+  // upstream failure -> task failed, credits refunded
+  await request(app).put(`/admin/api/api-users/${keyId}`).set(auth).send({ add_credits: 5 }).expect(200);
+  failNext = true;
+  const bad = await request(app).post("/v1/categories/ai_tools/generate").set(hdr).attach("image", PNG, "p.png").expect(202);
+  const failed = await waitTask(key, bad.body.task_id);
+  assert.equal(failed.status, "failed");
+  const after = (await request(app).get("/admin/api/api-users").set(auth)).body.data.find((u) => u.id === keyId);
+  assert.equal(after.credits, 10);
+
+  // a key cannot read another key's task
+  const other = await request(app).post("/admin/api/api-users").set(auth).send({ name: "Other" }).expect(201);
+  await request(app).get(`/v1/generate/${started.body.task_id}`).set("X-API-Key", other.body.key).expect(404);
+
+  // disable / delete
+  await request(app).put(`/admin/api/api-users/${keyId}`).set(auth).send({ active: false }).expect(200);
+  await request(app).get("/v1/categories").set(hdr).expect(403);
+  await request(app).delete(`/admin/api/api-users/${keyId}`).set(auth).expect(200);
+  await request(app).get("/v1/categories").set(hdr).expect(401);
+});
