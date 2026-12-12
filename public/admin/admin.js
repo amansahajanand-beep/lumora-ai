@@ -2,8 +2,7 @@
 const app = document.getElementById("app");
 let token = sessionStorage.getItem("admin_token") || "";
 let tab = "templates";
-let features = [], categories = [], templates = [], apiUsers = [];
-let newKey = null; // shown once after creating an API user
+let features = [], categories = [], templates = [];
 let notice = null;
 
 const h = (tag, props = {}, ...kids) => {
@@ -34,7 +33,7 @@ function logout() { token = ""; sessionStorage.removeItem("admin_token"); render
 const say = (text, ok) => { notice = { text, ok }; };
 
 async function load() {
-  [features, categories, templates, apiUsers] = (await Promise.all([api("GET", "/features"), api("GET", "/categories"), api("GET", "/templates"), api("GET", "/api-users")])).map((r) => r.data);
+  [features, categories, templates] = (await Promise.all([api("GET", "/features"), api("GET", "/categories"), api("GET", "/templates")])).map((r) => r.data);
 }
 
 async function run(fn, success) {
@@ -60,7 +59,7 @@ function loginView() {
 function shell(content) {
   return [
     h("header", {}, h("h1", {}, "Lumora Admin"),
-      h("nav", {}, ...["templates", "categories", "api users"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; newKey = null; render(); } }, t[0].toUpperCase() + t.slice(1)))),
+      h("nav", {}, ...["templates", "categories"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; render(); } }, t[0].toUpperCase() + t.slice(1)))),
       h("button", { onclick: logout }, "Log out")),
     h("main", {}, notice && h("div", { class: "msg " + (notice.ok ? "ok" : "err") }, notice.text), content),
   ];
