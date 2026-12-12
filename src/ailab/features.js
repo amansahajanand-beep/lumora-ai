@@ -1,4 +1,5 @@
 import { ApiError } from "../errors.js";
+import { runVideo } from "../video/client.js";
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 
@@ -90,6 +91,25 @@ export const FEATURES = [
     // AILab: <= 3 MB, JPEG/JPG/PNG/BMP, 32..2047 px, a face >= 64x64 (max 10 faces processed).
     files: [{ field: "image", upstream: "image", required: true, ...photo(3) }],
     options: () => ({}),
+  },
+  {
+    // External video API (photo + category in, video out). Uses VIDEO_API_BASE_URL / VIDEO_API_KEY.
+    id: "video_api",
+    name: "Video API (external)",
+    description: "Sends the photo to the external video API and returns a video URL. Set the remote category (and optionally the remote template) as preset values.",
+    params: [
+      { name: "category", label: "Remote category id", type: "text", hint: "e.g. dance, action, romance" },
+      { name: "template", label: "Remote template id", type: "text", hint: "optional; empty = the API default" },
+    ],
+    run: runVideo,
+    files: [{ field: "image", upstream: "image", required: true, ...photo(10, ["jpeg", "png", "webp"]) }],
+    options: (body) => {
+      const category = text(body.category);
+      if (!/^[a-z0-9_]{1,40}$/.test(category)) throw new ApiError(400, "category is required (a-z, 0-9, _; the video API category id)");
+      const template = text(body.template);
+      if (template && !/^[A-Za-z0-9_.-]{1,64}$/.test(template)) throw new ApiError(400, "template is invalid");
+      return { category, ...(template ? { template } : {}) };
+    },
   },
 ];
 

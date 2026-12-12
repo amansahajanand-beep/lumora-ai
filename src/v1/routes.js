@@ -30,7 +30,7 @@ router.use(rateLimit({
 
 const taskOut = (t) => ({
   task_id: t.task_id, status: t.status, category: t.category, template: t.template,
-  ...(t.status === "succeeded" ? { image: t.image } : {}),
+  ...(t.status === "succeeded" ? { ...(t.image ? { image: t.image } : {}), ...(t.video ? { video: t.video } : {}) } : {}),
   ...(t.status === "failed" ? { error: { code: t.error_code || "GENERATION_FAILED", message: t.error } } : {}),
   created_at: t.createdAt,
 });
@@ -85,7 +85,7 @@ router.post("/categories/:category/generate", pickTemplate, uploadForRequest, as
 
     // Runs in the background; the client polls GET /v1/generate/:task_id.
     execute({ feature, template, files, fields, base })
-      .then(({ image }) => ApiTask.updateOne({ _id: task._id }, { status: "succeeded", image }))
+      .then(({ image, video }) => ApiTask.updateOne({ _id: task._id }, { status: "succeeded", ...(image ? { image } : {}), ...(video ? { video } : {}) }))
       .catch(async (e) => {
         console.error(`[v1] ${template.id} task ${task.task_id} failed: ${e.message}`);
         await ApiTask.updateOne({ _id: task._id }, {

@@ -10,6 +10,7 @@ const schema = new mongoose.Schema(
     cost: { type: Number, default: 0 },
     status: { type: String, enum: ["processing", "succeeded", "failed"], default: "processing" },
     image: String,
+    video: String,
     error: String,
     error_code: String,
     createdAt: { type: Date, default: Date.now, expires: 7 * 24 * 60 * 60 },

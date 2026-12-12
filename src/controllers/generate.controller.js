@@ -31,6 +31,7 @@ export function prepare({ feature, template, uploaded, body }) {
 
 /** Calls AILab and waits for the result. `base` = public base URL for hosted base64 results. */
 export async function execute({ feature, template, files, fields, base }) {
+  if (feature.run) return feature.run({ files, fields, template }); // external provider -> { video, taskId }
   const created = await postForm(feature.providerPath, files, fields);
   let image;
   let taskId;
@@ -54,10 +55,10 @@ export const generate = async (req, res) => {
   const startedAt = Date.now();
   try {
     const { files, fields } = prepare({ feature, template, uploaded: req.files, body: req.body });
-    const { image, taskId } = await execute({ feature, template, files, fields, base: baseUrlFor(req) });
+    const { image, video, taskId } = await execute({ feature, template, files, fields, base: baseUrlFor(req) });
 
     console.log(`[ailab] ${template.id} ok in ${Date.now() - startedAt}ms`);
-    res.json({ success: true, image, ...(taskId ? { task_id: taskId } : {}) });
+    res.json({ success: true, ...(image ? { image } : {}), ...(video ? { video } : {}), ...(taskId ? { task_id: taskId } : {}) });
   } catch (error) {
     const status = error.status || 500;
     console.error(`[ailab] ${template.id} failed (${status}) in ${Date.now() - startedAt}ms: ${error.message}`);

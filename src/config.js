@@ -29,6 +29,12 @@ export const config = {
     get pollMs() { return int(process.env.AILAB_POLL_MS, 5000) || 5000; },
     get maxWaitMs() { return int(process.env.AILAB_MAX_WAIT_MS, 5 * 60 * 1000); },
   },
+  video: {
+    get baseUrl() { return (process.env.VIDEO_API_BASE_URL || "").replace(/\/+$/, ""); },
+    get apiKey() { return process.env.VIDEO_API_KEY || ""; },
+    get pollMs() { return int(process.env.VIDEO_POLL_MS, 3000) || 3000; },
+    get maxWaitMs() { return int(process.env.VIDEO_MAX_WAIT_MS, 10 * 60 * 1000); },
+  },
   admin: {
     get password() { return process.env.ADMIN_PASSWORD || ""; },
     get secret() { return process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || ""; },

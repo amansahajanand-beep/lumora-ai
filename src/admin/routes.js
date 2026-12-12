@@ -110,7 +110,10 @@ async function templateBody(b, partial, current) {
   const feature = featureById(featureId);
   if (!feature) throw new ApiError(400, `feature must be one of: ${FEATURES.map((f) => f.id).join(", ")}`);
   if (b.feature !== undefined || !partial) out.feature = featureId;
-  if (b.options !== undefined || b.feature !== undefined || !partial) out.options = checkOptions(feature, b.options);
+  if (b.options !== undefined || b.feature !== undefined || !partial) {
+    out.options = checkOptions(feature, b.options);
+    if (feature.id === "video_api" && !out.options.category) throw new ApiError(400, "Remote category id is required for the Video API feature");
+  }
   if (b.cost_coins !== undefined || !partial) {
     const n = Number(b.cost_coins);
     if (!Number.isInteger(n) || n < 0) throw new ApiError(400, "cost_coins must be an integer >= 0");

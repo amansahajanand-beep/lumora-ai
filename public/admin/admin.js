@@ -103,6 +103,7 @@ function templateForm() {
     const cur = t.options?.[p.name] ?? "";
     preset[p.name] = p.type === "select"
       ? h("select", {}, h("option", { value: "" }, "— user chooses / default —"), p.options.map((o) => h("option", { value: o, selected: String(cur) === o }, o)))
+      : p.type === "text" ? h("input", { type: "text", value: cur })
       : h("input", { type: "number", min: p.min, max: p.max, value: cur });
     return h("label", {}, p.label + (p.hint ? ` (${p.hint})` : ""), preset[p.name]);
   });

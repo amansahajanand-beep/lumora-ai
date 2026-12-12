@@ -11,6 +11,7 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 let fake, fakeUrl, mongod, app;
 const received = []; // what the fake AILab got: { path, apiKey, fields, files }
 let failNext = false;
+const videoCalls = [];
 let seq = 0;
 const dev = (p = "dev") => `${p}-${++seq}`; // a fresh device (25 welcome tokens) per request
 
@@ -36,6 +37,12 @@ before(async () => {
       res.setHeader("content-type", "application/json");
       if (req.url.startsWith("/api/common/query-async-task-result")) {
         return res.end(JSON.stringify({ error_code: 0, task_status: 2, data: { image: "https://cdn.ailab/result.png" } }));
+      }
+      if (req.url.startsWith("/v1/")) { // fake external video API
+        videoCalls.push({ method: req.method, url: req.url, key: req.headers["x-api-key"] });
+        if (req.method === "POST") return res.end(JSON.stringify({ task_id: "vid-1", status: "processing" }));
+        const polls = videoCalls.filter((c) => c.method === "GET").length;
+        return res.end(JSON.stringify(polls < 2 ? { status: "processing" } : { status: "succeeded", video_url: "https://cdn.video/out.mp4" }));
       }
       if (failNext) {
         failNext = false;
@@ -65,6 +72,9 @@ before(async () => {
     MOCK_AI: "false",
     RESULTS_DIR: "test-results-tmp",
     ADMIN_PASSWORD: "secret-pw",
+    VIDEO_API_BASE_URL: fakeUrl,
+    VIDEO_API_KEY: "mtk_test_secret",
+    VIDEO_POLL_MS: "10",
   });
   const { connectDB } = await import("../src/db.js");
   await connectDB();
@@ -186,7 +196,7 @@ test("admin: create a preset template, upload preview, use it from the app, dele
   const auth = { Authorization: `Bearer ${body.token}` };
 
   const feats = await request(app).get("/admin/api/features").set(auth).expect(200);
-  assert.equal(feats.body.data.length, 3);
+  assert.equal(feats.body.data.length, 4);
 
   await request(app).post("/admin/api/templates").set(auth)
     .send({ id: "old_you", name: "Old You", tagline: "At 70", category: "ai_tools", feature: "ai_future_you", cost_coins: 7, options: { age: 70 } }).expect(201);
@@ -294,4 +304,21 @@ test("v1: keys, categories, generate + poll, charging and refund", async () => {
   await request(app).get("/v1/categories").set(hdr).expect(403);
   await request(app).delete(`/admin/api/api-users/${keyId}`).set(auth).expect(200);
   await request(app).get("/v1/categories").set(hdr).expect(401);
+});
+
+test("video API template: remote category preset, photo sent, polled, video URL returned", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "bad_vid", name: "x", category: "ai_tools", feature: "video_api", cost_coins: 1 }).expect(400); // needs remote category
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "dance_one", name: "Dance", category: "ai_tools", feature: "video_api", cost_coins: 20, options: { category: "dance", template: "t1" } }).expect(201);
+  videoCalls.length = 0;
+  const res = await request(app).post(gen("dance_one")).field("device_id", dev()).attach("image", PNG, "p.png").expect(200);
+  assert.equal(res.body.video, "https://cdn.video/out.mp4");
+  assert.equal(res.body.image, undefined);
+  assert.equal(res.body.tokens, 5); // 25 welcome - 20
+  assert.match(videoCalls[0].url, /^\/v1\/categories\/dance\/generate\?template=t1$/);
+  assert.equal(videoCalls[0].key, "mtk_test_secret");
+  await request(app).delete("/admin/api/templates/dance_one").set(auth).expect(200);
 });
