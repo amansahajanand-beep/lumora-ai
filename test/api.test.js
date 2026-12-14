@@ -57,7 +57,7 @@ before(async () => {
       received.push({ path: req.url, apiKey: req.headers["ailabapi-api-key"], fields, files });
       if (req.url.includes("image-style-conversion")) return res.end(JSON.stringify({ error_code: 0, image: PNG.toString("base64") }));
       if (req.url.includes("ai-image-extender")) return res.end(JSON.stringify({ error_code: 0, data: { binary_data_base64: [PNG.toString("base64")] } }));
-      if (req.url.includes("portrait-animation") || req.url.includes("ai-anime-generator") || req.url.includes("ai-square-face-filter")) {
+      if (req.url.includes("portrait-animation") || req.url.includes("ai-anime-generator") || req.url.includes("ai-square-face-filter") || req.url.includes("ai-face-swap")) {
         return res.end(JSON.stringify({ error_code: 0, task_id: "ail-task-1" }));
       }
       if (req.url.includes("face-attribute-editing")) {
@@ -206,7 +206,9 @@ test("admin: create a preset template, upload preview, use it from the app, dele
   const auth = { Authorization: `Bearer ${body.token}` };
 
   const feats = await request(app).get("/admin/api/features").set(auth).expect(200);
-  assert.equal(feats.body.data.length, 10);
+  assert.equal(feats.body.data.length, 11);
+  assert.equal(feats.body.data.find((f) => f.id === "ai_face_swap").name, "AI Face Swap");
+  assert.equal(feats.body.data.find((f) => f.id === "ai_face_swap").num_inputs, 2);
 
   await request(app).post("/admin/api/templates").set(auth)
     .send({ id: "old_you", name: "Old You", tagline: "At 70", category: "ai_tools", feature: "ai_future_you", cost_coins: 7, options: { age: 70 } }).expect(201);
@@ -362,6 +364,36 @@ test("/api/image/* and /api/video/*: separate catalogs and generate routes, old 
   await request(app).delete("/admin/api/categories/clips").set(auth).expect(200);
 });
 
+// ---- AI Face Swap (two photos) ----
+
+test("AI Face Swap: two required photos, sent to AILab under their own field names", async () => {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+  await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "x_swap", name: "Face Swap", category: "ai_tools", feature: "ai_face_swap", cost_coins: 3 }).expect(201);
+
+  const info = (await request(app).get("/api/image/templates/x_swap").expect(200)).body.data;
+  assert.equal(info.num_inputs, 2);
+  assert.equal(info.type, "image");
+
+  // one photo is not enough, and costs nothing
+  const one = await request(app).post("/api/image/templates/x_swap/generate").field("device_id", dev())
+    .attach("image_target", PNG, "a.png").expect(400);
+  assert.match(one.body.error, /image_template/);
+  // the old single "image" field is not accepted for this feature
+  await request(app).post("/api/image/templates/x_swap/generate").field("device_id", dev()).attach("image", PNG, "a.png").expect(400);
+
+  received.length = 0;
+  const res = await request(app).post("/api/image/templates/x_swap/generate").field("device_id", dev())
+    .attach("image_target", PNG, "a.png").attach("image_template", PNG, "b.png").expect(200);
+  assert.equal(res.body.image, "https://cdn.ailab/result.png");
+  assert.equal(res.body.task_id, "ail-task-1");
+  assert.equal(received[0].path, "/api/portrait/editing/ai-face-swap");
+  assert.deepEqual(received[0].files.sort(), ["image_target", "image_template"]);
+
+  await request(app).delete("/admin/api/templates/x_swap").set(auth).expect(200);
+});
+
 // ---- /v1 (X-API-Key, async tasks) ----
 
 const waitTask = async (key, id) => {
@@ -480,3 +512,4 @@ test("admin: import the video platform catalog (idempotent) and list it in the a
   assert.equal(salsa.preview_url, "https://remote.example/salsa.jpg");
   assert.equal(list.body.data.find((t) => t.id === "dance_t2").name, "Tango");
 });
+

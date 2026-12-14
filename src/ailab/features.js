@@ -209,6 +209,20 @@ export const FEATURES = [
     },
   },
   {
+    // AILab "AI Face Swap": swaps the face between two photos (two uploads, async).
+    id: "ai_face_swap",
+    name: "AI Face Swap",
+    description: "Swaps faces between two photos (async). The app sends two photos: image_target and image_template.",
+    params: [],
+    providerPath: "/api/portrait/editing/ai-face-swap",
+    // AILab: both required, <= 5 MB each, JPEG/JPG/PNG, < 4096x4096.
+    files: [
+      { field: "image_target", upstream: "image_target", required: true, ...photo(5) },
+      { field: "image_template", upstream: "image_template", required: true, ...photo(5) },
+    ],
+    options: () => ({}),
+  },
+  {
     // External video API (photo + category in, video out). Uses VIDEO_API_BASE_URL / VIDEO_API_KEY.
     id: "video_api",
     kind: "video",
