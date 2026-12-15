@@ -12,6 +12,7 @@ import { allCategories, allTemplates, tplOut } from "../catalog.js";
 import Category from "../models/Category.js";
 import Template from "../models/Template.js";
 import { login, requireAdmin } from "./auth.js";
+import deviceRoutes from "./devices.js";
 import ApiUser from "../models/ApiUser.js";
 import { newKey } from "../v1/keys.js";
 import { fetchRemoteCatalog, getJson } from "../video/client.js";
@@ -31,6 +32,9 @@ router.use((req, res, next) => {
   }
   return next();
 });
+
+// ---------- app devices: balance lookup, give / take coins, history ----------
+router.use(deviceRoutes);
 
 router.get("/features", (req, res) => {
   res.json({ data: FEATURES.map(({ id, name, description, params, files }) => ({ id, name, description, params, num_inputs: files.length })) });

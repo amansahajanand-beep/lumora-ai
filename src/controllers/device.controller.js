@@ -9,6 +9,6 @@ export const registerDevice = async (req, res) => {
   const deviceId = usage.normalizeDeviceId(req.body?.device_id);
   if (!deviceId) throw new ApiError(400, "device_id is required and must be 1-128 chars [A-Za-z0-9._:-]", "DEVICE_ID_INVALID");
 
-  const { tokens } = await usage.registerDevice(deviceId, usage.deviceMetadata(req.body));
+  const { tokens } = await usage.registerDevice(deviceId, usage.deviceMetadata(req.body), req.ip);
   res.json({ success: true, tokens });
 };

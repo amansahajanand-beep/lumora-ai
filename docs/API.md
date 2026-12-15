@@ -35,8 +35,9 @@ The older shared routes (`/api/categories`, `/api/images`, `/api/templates/{id}/
 ## Tokens
 
 - `POST /api/register-device` — body `{ "device_id": "abc-123", "platform": "android", "app_version": "1.0.0" }` (`platform` and `app_version` optional).  
-  `device_id`: 1–128 characters of `A-Z a-z 0-9 . _ : -`. Keep it stable per install.
+  `device_id`: 1–128 characters of `A-Z a-z 0-9 . _ : -`. **Keep it the same across uninstall/reinstall** (Android: `Settings.Secure.ANDROID_ID`; iOS: a UUID saved in the Keychain), otherwise a reinstall looks like a new device to the server.
   → `{ "success": true, "tokens": 50 }`. The welcome tokens are granted once per `device_id`; later calls only return the balance.
+  Anti-abuse: a network (IP) gets welcome tokens for at most a few new devices a day; further new devices still register and get `{ "success": true, "tokens": 0 }`. Too many new devices from one network in a minute → `429` `{ "success": false, "code": "RATE_LIMITED" }` (retry after a minute). Existing devices are never limited.
 - `POST /api/check-free-limit` — same as `register-device`.
 
 Each generation costs the template's `cost_coins`, charged before the work starts. **If the generation fails, the tokens are refunded** and the response carries the restored balance.
@@ -151,3 +152,15 @@ Everything is managed in the dashboard at `https://lumoraai.triviawealth.com/adm
 - **Categories / Templates:** create, edit, hide (`Active` off), delete. Each template picks a feature, a price in coins, and a preview image (uploaded to DigitalOcean Spaces, or paste a URL).
 - **Video templates:** choose the feature "Video API (external)" and set the remote category/template ids, or click **Import from video platform** to create them all. **View video API JSON** shows the video platform's raw response.
 - **API users:** create keys for companies that call the partner API ([API_V1.md](API_V1.md)).
+- **Coins:** find an app device by `device_id`, see its balance, add or remove coins with a reason. Every change is saved in a history (time, amount, balance before → after, reason, admin name). The balance can never go below 0.
+
+### Admin coin API (needs the admin login: `Authorization: Bearer <token>` from `POST /admin/api/login {"password": "..."}`)
+
+| Endpoint | Does |
+|---|---|
+| `GET /admin/api/devices?q=<start of device_id>&limit=50` | newest devices, or the ones whose id starts with `q` |
+| `GET /admin/api/devices/{device_id}` | `{ data: device, history: [last 100 changes] }` |
+| `GET /admin/api/coin-transactions?limit=50` | latest coin changes of all devices |
+| `POST /admin/api/devices/{device_id}/coins` | body `{ "amount": 30, "reason": "complaint compensation", "by": "Piyush", "request_id": "<optional uuid>" }`; `amount` negative removes coins. → `{ "success": true, "tokens": 55, "transaction": {…} }` |
+
+Errors: `400 VALIDATION_ERROR` (amount must be a whole number, not 0, at most ±100000; reason 3–200 characters), `400 INSUFFICIENT_BALANCE` (removing more than the balance), `404 DEVICE_NOT_FOUND` (devices are never created here), `409 DUPLICATE_REQUEST` (a `request_id` reused for a different change). Sending the same `request_id` again returns the first result with `"duplicate": true` and changes nothing.
