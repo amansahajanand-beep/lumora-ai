@@ -6,6 +6,7 @@ import { mockAi, mockAiFree } from "../middlewares/mockAi.js";
 import { generate } from "../controllers/generate.controller.js";
 import * as catalog from "../controllers/catalog.controller.js";
 import { registerDevice } from "../controllers/device.controller.js";
+import { registerLimit } from "../middlewares/registerLimit.js";
 
 const router = Router();
 
@@ -26,8 +27,8 @@ for (const kind of ["image", "video"]) {
 }
 
 // Tokens
-router.post("/register-device", registerDevice);
-router.post("/check-free-limit", registerDevice); // alias, same as the hair API
+router.post("/register-device", registerLimit, registerDevice);
+router.post("/check-free-limit", registerLimit, registerDevice); // alias, same as the hair API
 
 // Older shared route, kept so existing apps keep working: accepts a template of either type.
 // (the template decides the provider, preset and price)

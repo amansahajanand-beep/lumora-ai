@@ -20,7 +20,7 @@ export const spendTokens = async (req, res, next) => {
       return res.status(400).json({ success: false, error: "device_id is invalid", code: "DEVICE_ID_INVALID" });
     }
 
-    await usage.registerDevice(deviceId, usage.deviceMetadata(req.body));
+    await usage.registerDevice(deviceId, usage.deviceMetadata(req.body), req.ip);
     const remaining = await usage.spendTokens(deviceId, cost);
 
     if (remaining === null) {

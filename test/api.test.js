@@ -77,6 +77,8 @@ before(async () => {
     AILAB_POLL_MS: "10",
     MONGODB_URI: mongod.getUri("effects-test"),
     WELCOME_TOKENS: "25",
+    WELCOME_PER_IP: "0", // anti-abuse limits are off for the general tests, the tests at the end turn them on
+    REGISTER_RATE_LIMIT_PER_MIN: "0",
     CDN_BASE_URL: "https://cdn.example.com",
     MOCK_AI: "false",
     RESULTS_DIR: "test-results-tmp",
@@ -513,3 +515,289 @@ test("admin: import the video platform catalog (idempotent) and list it in the a
   assert.equal(list.body.data.find((t) => t.id === "dance_t2").name, "Tango");
 });
 
+
+// ---- anti-abuse: welcome tokens per IP, register rate limit ----
+
+const register = (id, ip, extra = {}) =>
+  request(app).post("/api/register-device").set("X-Forwarded-For", ip).send({ device_id: id, ...extra });
+async function withEnv(vars, fn) {
+  const old = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, vars);
+  try { return await fn(); } finally {
+    for (const [k, v] of Object.entries(old)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+}
+
+test("reinstall with the same device_id never gives the welcome tokens again", async () => {
+  const id = "reinstall-dev";
+  assert.equal((await register(id, "198.51.100.1").expect(200)).body.tokens, 25);
+  await request(app).post(gen("ai_enhancement")).field("device_id", id).attach("image", PNG, "p.png").expect(200);
+  await request(app).post(gen("ai_enhancement")).field("device_id", id).attach("image", PNG, "p.png").expect(200);
+  // "reinstall": register again, even from another network and through the alias
+  assert.equal((await register(id, "198.51.100.99").expect(200)).body.tokens, 5);
+  const alias = await request(app).post("/api/check-free-limit").send({ device_id: id }).expect(200);
+  assert.equal(alias.body.tokens, 5);
+});
+
+test("WELCOME_PER_IP: after N new devices from one IP, more new devices start with 0 tokens", async () => {
+  await withEnv({ WELCOME_PER_IP: "3" }, async () => {
+    const ip = "203.0.113.10";
+    for (let i = 1; i <= 3; i++) {
+      const r = await register(`ipcap-${i}`, ip).expect(200);
+      assert.deepEqual(r.body, { success: true, tokens: 25 });
+    }
+    const blocked = await register("ipcap-4", ip).expect(200); // no error for the app, just no free tokens
+    assert.deepEqual(blocked.body, { success: true, tokens: 0 });
+    // stays 0 on later calls (no grant "on the next try")
+    assert.equal((await register("ipcap-4", "203.0.113.200").expect(200)).body.tokens, 0);
+    // existing devices on that IP keep their balance
+    assert.equal((await register("ipcap-1", ip).expect(200)).body.tokens, 25);
+    // other networks are not affected
+    assert.equal((await register("ipcap-other", "203.0.113.11").expect(200)).body.tokens, 25);
+
+    // generate with a brand-new device_id cannot be used to get around the limit
+    const g = await request(app).post(gen("ai_enhancement")).set("X-Forwarded-For", ip)
+      .field("device_id", "ipcap-gen").attach("image", PNG, "p.png").expect(402);
+    assert.equal(g.body.code, "INSUFFICIENT_TOKENS");
+    assert.equal(g.body.tokens, 0);
+
+    // stored: welcome_tokens_granted 0 for the blocked device, IP only as a hash
+    const Usage = mongoose.model("Usage");
+    assert.equal((await Usage.findOne({ device_id: "ipcap-4" }).lean()).welcome_tokens_granted, 0);
+    const docs = await mongoose.model("WelcomeIp").find().lean();
+    assert.ok(docs.length > 0);
+    assert.ok(!JSON.stringify(docs).includes("203.0.113"), "raw IP is never stored");
+    assert.ok(docs.every((d) => d.expire_at > new Date()));
+  });
+});
+
+test("WELCOME_PER_IP: IPv6 counts per /56 network, IPv4-mapped is the IPv4", async () => {
+  await withEnv({ WELCOME_PER_IP: "2" }, async () => {
+    assert.equal((await register("v6-1", "2401:4900:1c2a:ab01::1").expect(200)).body.tokens, 25);
+    assert.equal((await register("v6-2", "2401:4900:1c2a:ab02::7").expect(200)).body.tokens, 25);
+    assert.equal((await register("v6-3", "2401:4900:1c2a:abff:1:2:3:4").expect(200)).body.tokens, 0); // same /56
+    assert.equal((await register("v6-4", "2401:4900:1c2b:ab00::1").expect(200)).body.tokens, 25); // another /56
+    assert.equal((await register("v4m-1", "192.0.2.50").expect(200)).body.tokens, 25);
+    assert.equal((await register("v4m-2", "::ffff:192.0.2.50").expect(200)).body.tokens, 25);
+    assert.equal((await register("v4m-3", "192.0.2.50").expect(200)).body.tokens, 0);
+  });
+});
+
+test("WELCOME_PER_IP: concurrent new devices from one IP never exceed the limit", async () => {
+  await withEnv({ WELCOME_PER_IP: "3" }, async () => {
+    const ip = "203.0.113.20";
+    const res = await Promise.all(Array.from({ length: 12 }, (_, i) => register(`race-${i}`, ip)));
+    assert.ok(res.every((r) => r.status === 200));
+    assert.equal(res.filter((r) => r.body.tokens === 25).length, 3);
+    assert.equal(res.filter((r) => r.body.tokens === 0).length, 9);
+  });
+});
+
+test("same new device registering many times at once gets the welcome tokens once and uses one IP slot", async () => {
+  await withEnv({ WELCOME_PER_IP: "2" }, async () => {
+    const ip = "203.0.113.30";
+    const res = await Promise.all(Array.from({ length: 6 }, () => register("same-dev", ip)));
+    assert.ok(res.every((r) => r.status === 200 && r.body.tokens === 25));
+    assert.equal(await mongoose.model("Usage").countDocuments({ device_id: "same-dev" }), 1);
+    // released slots: one more device from this IP still gets the welcome tokens
+    assert.equal((await register("same-dev-b", ip).expect(200)).body.tokens, 25);
+    assert.equal((await register("same-dev-c", ip).expect(200)).body.tokens, 0);
+  });
+});
+
+test("WELCOME_PER_IP=0 means no limit; WELCOME_TOKENS=0 uses no IP slot", async () => {
+  for (let i = 0; i < 8; i++) assert.equal((await register(`nolimit-${i}`, "203.0.113.40").expect(200)).body.tokens, 25);
+  await withEnv({ WELCOME_PER_IP: "1", WELCOME_TOKENS: "0" }, async () => {
+    assert.equal((await register("zero-1", "203.0.113.41").expect(200)).body.tokens, 0);
+  });
+  await withEnv({ WELCOME_PER_IP: "1" }, async () => {
+    assert.equal((await register("zero-2", "203.0.113.41").expect(200)).body.tokens, 25); // slot was not used above
+  });
+});
+
+test("welcome limit fails open: a database error in the IP check still registers the device", async () => {
+  const WelcomeIp = mongoose.model("WelcomeIp");
+  const orig = WelcomeIp.updateOne;
+  WelcomeIp.updateOne = async () => { throw new Error("simulated outage"); };
+  const err = console.error;
+  console.error = () => {};
+  try {
+    await withEnv({ WELCOME_PER_IP: "1" }, async () => {
+      assert.equal((await register("failopen-1", "203.0.113.50").expect(200)).body.tokens, 25);
+    });
+  } finally {
+    WelcomeIp.updateOne = orig;
+    console.error = err;
+  }
+});
+
+test("REGISTER_RATE_LIMIT_PER_MIN: limits new devices per IP per minute, never existing ones", async () => {
+  await withEnv({ REGISTER_RATE_LIMIT_PER_MIN: "3" }, async () => {
+    const ip = "203.0.113.60";
+    for (let i = 0; i < 3; i++) await register(`rl-${i}`, ip).expect(200);
+    const limited = await register("rl-3", ip).expect(429);
+    assert.equal(limited.body.success, false);
+    assert.equal(limited.body.code, "RATE_LIMITED");
+    assert.ok(limited.headers["retry-after"] || limited.headers["ratelimit"]);
+    // the app checking an existing device's balance is never limited
+    for (let i = 0; i < 10; i++) assert.equal((await register("rl-0", ip).expect(200)).body.tokens, 25);
+    // other IPs are fine; invalid bodies still get their 400
+    await register("rl-other", "203.0.113.61").expect(200);
+    const bad = await request(app).post("/api/register-device").set("X-Forwarded-For", ip).send({}).expect(400);
+    assert.equal(bad.body.error.code ?? bad.body.code, "DEVICE_ID_INVALID");
+    // the alias shares the same limit
+    await request(app).post("/api/check-free-limit").set("X-Forwarded-For", ip).send({ device_id: "rl-alias" }).expect(429);
+  });
+});
+
+test("startup indexes: unique device_id, unique ip_hash and the TTL on WelcomeIp", async () => {
+  const { ensureTokenIndexes } = await import("../src/usage.js");
+  await ensureTokenIndexes();
+  const idx = await mongoose.model("WelcomeIp").collection.indexes();
+  assert.ok(idx.some((i) => i.key.ip_hash === 1 && i.unique));
+  assert.ok(idx.some((i) => i.key.expire_at === 1 && i.expireAfterSeconds === 0));
+  const u = await mongoose.model("Usage").collection.indexes();
+  assert.ok(u.some((i) => i.key.device_id === 1 && i.unique));
+});
+
+// ---- admin: give / take coins for an app device ----
+
+async function adminAuth() {
+  const { body } = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  return { Authorization: `Bearer ${body.token}` };
+}
+const coins = (auth, id, body) => request(app).post(`/admin/api/devices/${encodeURIComponent(id)}/coins`).set(auth).send(body);
+const balanceOf = async (id) => (await request(app).post("/api/register-device").send({ device_id: id }).expect(200)).body.tokens;
+
+test("admin coins: login required for every route", async () => {
+  await request(app).get("/admin/api/devices").expect(401);
+  await request(app).get("/admin/api/devices/x1").expect(401);
+  await request(app).get("/admin/api/coin-transactions").expect(401);
+  await request(app).post("/admin/api/devices/x1/coins").send({ amount: 30, reason: "hack" }).expect(401);
+  await request(app).post("/admin/api/devices/x1/coins").set({ Authorization: "Bearer 9999999999999.fake" }).send({ amount: 30, reason: "hack" }).expect(401);
+});
+
+test("admin coins: add 30, remove 10, history and the app see the new balance", async () => {
+  const auth = await adminAuth();
+  await request(app).post("/api/register-device").send({ device_id: "gift-1", platform: "ios", app_version: "2.0" }).expect(200); // 25
+  const add = await coins(auth, "gift-1", { amount: 30, reason: "complaint compensation", by: "Piyush" }).expect(200);
+  assert.equal(add.body.success, true);
+  assert.equal(add.body.tokens, 55);
+  assert.equal(add.body.transaction.status, "applied");
+  assert.deepEqual([add.body.transaction.balance_before, add.body.transaction.balance_after], [25, 55]);
+  assert.equal(await balanceOf("gift-1"), 55); // the app sees it
+
+  const rem = await coins(auth, "gift-1", { amount: -10, reason: "added by mistake" }).expect(200);
+  assert.equal(rem.body.tokens, 45);
+
+  const dev = await request(app).get("/admin/api/devices/gift-1").set(auth).expect(200);
+  assert.equal(dev.body.data.tokens, 45);
+  assert.equal(dev.body.data.platform, "ios");
+  assert.equal(dev.body.data.welcome_tokens_granted, 25);
+  assert.deepEqual(dev.body.history.map((t) => [t.amount, t.status, t.reason, t.by]),
+    [[-10, "applied", "added by mistake", ""], [30, "applied", "complaint compensation", "Piyush"]]);
+  const recent = await request(app).get("/admin/api/coin-transactions?limit=5").set(auth).expect(200);
+  assert.equal(recent.body.data[0].device_id, "gift-1");
+  // the admin's IP is kept in the database (not shown in the API)
+  const row = await mongoose.model("CoinTransaction").findOne({ device_id: "gift-1", amount: 30 }).lean();
+  assert.ok(row.ip);
+
+  // coins given by the admin can be spent normally
+  const g = await request(app).post(gen("ai_enhancement")).field("device_id", "gift-1").attach("image", PNG, "p.png").expect(200);
+  assert.equal(g.body.tokens, 35);
+});
+
+test("admin coins: balance never goes below 0, the failed try is in the history", async () => {
+  const auth = await adminAuth();
+  await request(app).post("/api/register-device").send({ device_id: "gift-low" }).expect(200); // 25
+  const r = await coins(auth, "gift-low", { amount: -26, reason: "too much" }).expect(400);
+  assert.equal(r.body.code, "INSUFFICIENT_BALANCE");
+  assert.match(r.body.error, /25 coins/);
+  assert.equal(await balanceOf("gift-low"), 25);
+  const dev = await request(app).get("/admin/api/devices/gift-low").set(auth).expect(200);
+  assert.equal(dev.body.history[0].status, "failed");
+  // exactly to 0 is allowed
+  assert.equal((await coins(auth, "gift-low", { amount: -25, reason: "reset" }).expect(200)).body.tokens, 0);
+});
+
+test("admin coins: invalid input is rejected and changes nothing", async () => {
+  const auth = await adminAuth();
+  await request(app).post("/api/register-device").send({ device_id: "gift-val" }).expect(200); // 25
+  const bad = [
+    { amount: 0, reason: "zero" }, { amount: 1.5, reason: "fraction" }, { amount: "abc", reason: "text" },
+    { amount: 100001, reason: "too big" }, { amount: -100001, reason: "too big" }, { reason: "no amount" },
+    { amount: 30 }, { amount: 30, reason: "ab" }, { amount: 30, reason: "x".repeat(201) }, { amount: 30, reason: "   " },
+    { amount: 30, reason: "bad id", request_id: "x" }, { amount: 30, reason: "bad id", request_id: "has space 12345" },
+  ];
+  for (const body of bad) {
+    const r = await coins(auth, "gift-val", body);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.body.success, false);
+  }
+  await coins(auth, "bad id!", { amount: 30, reason: "invalid device" }).expect(400);
+  await request(app).post("/admin/api/devices/gift-val/coins").set(auth).set("Content-Type", "application/json").send("{not json").expect(400);
+  assert.equal(await balanceOf("gift-val"), 25);
+  assert.equal(await mongoose.model("CoinTransaction").countDocuments({ device_id: "gift-val" }), 0);
+
+  // unknown device: 404, the device is NOT created, nothing in the history
+  const nf = await coins(auth, "no-such-device", { amount: 30, reason: "typo in id" }).expect(404);
+  assert.equal(nf.body.code, "DEVICE_NOT_FOUND");
+  assert.equal(await mongoose.model("Usage").countDocuments({ device_id: "no-such-device" }), 0);
+  assert.equal(await mongoose.model("CoinTransaction").countDocuments({ device_id: "no-such-device" }), 0);
+  await request(app).get("/admin/api/devices/no-such-device").set(auth).expect(404);
+});
+
+test("admin coins: same request_id (double click / retry) is applied only once", async () => {
+  const auth = await adminAuth();
+  await request(app).post("/api/register-device").send({ device_id: "gift-dup" }).expect(200); // 25
+  const body = { amount: 30, reason: "double click", request_id: "req-dup-0001" };
+  assert.equal((await coins(auth, "gift-dup", body).expect(200)).body.tokens, 55);
+  const again = await coins(auth, "gift-dup", body).expect(200);
+  assert.equal(again.body.duplicate, true);
+  assert.equal(again.body.tokens, 55);
+  await coins(auth, "gift-dup", { ...body, amount: 40 }).expect(409); // reused id for another change
+  // many at once with one id
+  const res = await Promise.all(Array.from({ length: 8 }, () => coins(auth, "gift-dup", { amount: 5, reason: "burst", request_id: "req-burst-0001" })));
+  assert.ok(res.every((r) => r.status === 200));
+  assert.equal(await balanceOf("gift-dup"), 60);
+  assert.equal(await mongoose.model("CoinTransaction").countDocuments({ device_id: "gift-dup", status: "applied" }), 2);
+});
+
+test("admin coins: parallel removals never push the balance below 0", async () => {
+  const auth = await adminAuth();
+  await request(app).post("/api/register-device").send({ device_id: "gift-race" }).expect(200); // 25
+  await coins(auth, "gift-race", { amount: 5, reason: "to thirty" }).expect(200); // 30
+  const res = await Promise.all(Array.from({ length: 6 }, (_, i) => coins(auth, "gift-race", { amount: -10, reason: "parallel " + i })));
+  assert.equal(res.filter((r) => r.status === 200).length, 3);
+  assert.equal(res.filter((r) => r.status === 400).length, 3);
+  assert.equal(await balanceOf("gift-race"), 0);
+  const CT = mongoose.model("CoinTransaction");
+  assert.equal(await CT.countDocuments({ device_id: "gift-race", status: "pending" }), 0);
+  assert.equal(await CT.countDocuments({ device_id: "gift-race", status: "failed" }), 3);
+});
+
+test("admin coins: device search by the start of the id, special characters are literal", async () => {
+  const auth = await adminAuth();
+  for (const id of ["srch-alpha-1", "srch-alpha-2", "srch-beta-1"]) await request(app).post("/api/register-device").send({ device_id: id }).expect(200);
+  const a = await request(app).get("/admin/api/devices?q=srch-alpha").set(auth).expect(200);
+  assert.deepEqual(a.body.data.map((d) => d.device_id).sort(), ["srch-alpha-1", "srch-alpha-2"]);
+  assert.equal((await request(app).get("/admin/api/devices?q=" + encodeURIComponent(".*")).set(auth).expect(200)).body.data.length, 0);
+  assert.equal((await request(app).get("/admin/api/devices?q=alpha").set(auth).expect(200)).body.data.length, 0); // prefix only
+  const all = await request(app).get("/admin/api/devices?limit=2").set(auth).expect(200);
+  assert.equal(all.body.data.length, 2);
+  assert.equal((await request(app).get("/admin/api/devices?limit=abc").set(auth).expect(200)).body.data.length > 2, true);
+  const d = all.body.data[0];
+  for (const k of ["device_id", "tokens", "platform", "app_version", "welcome_tokens_granted", "created_at", "last_used_at"]) assert.ok(k in d, k);
+});
+
+test("admin coins: indexes for production and the dashboard has the Coins tab", async () => {
+  const { ensureTokenIndexes } = await import("../src/usage.js");
+  await ensureTokenIndexes();
+  const ct = await mongoose.model("CoinTransaction").collection.indexes();
+  assert.ok(ct.some((i) => i.key.request_id === 1 && i.unique && i.partialFilterExpression));
+  assert.ok(ct.some((i) => i.key.device_id === 1 && i.key.createdAt === -1));
+  const u = await mongoose.model("Usage").collection.indexes();
+  assert.ok(u.some((i) => i.key.createdAt === -1));
+  const js = await request(app).get("/admin/admin.js").expect(200);
+  assert.match(js.text, /coinsView/);
+});

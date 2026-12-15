@@ -61,7 +61,7 @@ function loginView() {
 function shell(content) {
   return [
     h("header", {}, h("h1", {}, "Lumora Admin"),
-      h("nav", {}, ...["templates", "categories", "api users"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; newKey = null; render(); } }, t[0].toUpperCase() + t.slice(1)))),
+      h("nav", {}, ...["templates", "categories", "coins", "api users"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else render(); } }, t[0].toUpperCase() + t.slice(1)))),
       h("button", { onclick: logout }, "Log out")),
     h("main", {}, notice && h("div", { class: "msg " + (notice.ok ? "ok" : "err") }, notice.text), content),
   ];
@@ -174,8 +174,151 @@ function categoriesView() {
   ];
 }
 
+// ---------- coins: app devices, give / take coins, history ----------
+let coinQ = "", coinDevices = [], coinRecent = [], coinDevice = null; // coinDevice = { data, history }
+let coinReqId = ""; // one id per form: a double click or retry never applies twice
+let coinBusy = false;
+let coinForm = { amount: "", reason: "" }; // kept across re-renders
+const newReqId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
+const when = (d) => (d ? new Date(d).toLocaleString() : "-");
+const signed = (n) => (n > 0 ? "+" + n : String(n));
+
+async function openCoins() {
+  try {
+    const [d, t] = await Promise.all([api("GET", "/devices?q=" + encodeURIComponent(coinQ)), api("GET", "/coin-transactions?limit=50")]);
+    coinDevices = d.data; coinRecent = t.data;
+  } catch (e) { say(e.message, false); }
+  render();
+}
+async function openDevice(id) {
+  if (coinDevice?.data.device_id !== id) coinForm = { amount: "", reason: "" };
+  try { const r = await api("GET", "/devices/" + encodeURIComponent(id)); coinDevice = { data: r.data, history: r.history }; coinReqId = newReqId(); }
+  catch (e) { say(e.message, false); }
+  render();
+}
+
+function txTable(list, showDevice) {
+  if (!list.length) return h("p", { class: "hint" }, "No coin changes yet.");
+  return h("table", {},
+    h("thead", {}, h("tr", {}, ...["Time", ...(showDevice ? ["Device"] : []), "Coins", "Balance", "Reason", "By", "Status"].map((x) => h("th", {}, x)))),
+    h("tbody", {}, list.map((t) => h("tr", { class: t.status === "applied" ? "" : "off" },
+      h("td", { class: "hint" }, when(t.created_at)),
+      ...(showDevice ? [h("td", {}, h("a", { href: "#", style: "color:#c6f432", onclick: (e) => { e.preventDefault(); openDevice(t.device_id); } }, t.device_id))] : []),
+      h("td", { style: "color:" + (t.amount > 0 ? "#b6f0c4" : "#ffb3b3") + ";font-weight:600" }, signed(t.amount)),
+      h("td", {}, t.balance_before === null ? "-" : `${t.balance_before} → ${t.balance_after}`),
+      h("td", {}, t.reason), h("td", { class: "hint" }, t.by || "-"),
+      h("td", {}, h("span", { class: "tag" }, t.status), t.error ? h("div", { class: "hint" }, t.error) : null)))));
+}
+
+function coinsView() {
+  if (coinDevice) return deviceView();
+  const q = h("input", { placeholder: "device_id (or its beginning)", value: coinQ, style: "flex:1" });
+  const go = () => { coinQ = q.value.trim(); notice = null; openCoins(); };
+  q.addEventListener("keydown", (e) => e.key === "Enter" && go());
+  return [
+    h("div", { class: "row" }, h("h2", {}, "Coins: find a device")),
+    h("div", { class: "row" }, q, h("button", { class: "primary", onclick: go }, "Search")),
+    coinDevices.length ? h("table", {},
+      h("thead", {}, h("tr", {}, ...["Device ID", "Coins", "Platform", "Registered", "Last used", ""].map((x) => h("th", {}, x)))),
+      h("tbody", {}, coinDevices.map((d) => h("tr", {},
+        h("td", {}, d.device_id), h("td", {}, h("b", {}, String(d.tokens))), h("td", {}, [d.platform, d.app_version].filter(Boolean).join(" ") || "-"),
+        h("td", { class: "hint" }, when(d.created_at)), h("td", { class: "hint" }, when(d.last_used_at)),
+        h("td", {}, h("button", { onclick: () => { notice = null; openDevice(d.device_id); } }, "Open")))))) :
+      h("p", { class: "hint" }, coinQ ? "No device found." : "No devices yet."),
+    h("div", { class: "row", style: "margin-top:24px" }, h("h2", {}, "Latest coin changes (all devices)")),
+    txTable(coinRecent, true),
+  ];
+}
+
+function deviceView() {
+  const d = coinDevice.data;
+  const amount = h("input", { type: "number", min: 1, step: 1, placeholder: "30", value: coinForm.amount, oninput: () => (coinForm.amount = amount.value) });
+  const reason = h("input", { placeholder: "e.g. complaint compensation", maxLength: 200, value: coinForm.reason, oninput: () => (coinForm.reason = reason.value) });
+  const by = h("input", { placeholder: "your name (optional)", maxLength: 60, value: localStorage.getItem("admin_name") || "" });
+  const change = async (sign) => {
+    if (coinBusy) return;
+    const n = Number(amount.value);
+    if (!Number.isInteger(n) || n <= 0) { say("Enter a whole number of coins greater than 0", false); return render(); }
+    if (reason.value.trim().length < 3) { say("Write a reason (at least 3 characters)", false); return render(); }
+    const delta = sign * n;
+    if (!confirm(`${delta > 0 ? "Add" : "Remove"} ${n} coins ${delta > 0 ? "to" : "from"} ${d.device_id}?\nBalance: ${d.tokens} → ${d.tokens + delta}\nReason: ${reason.value.trim()}`)) return;
+    localStorage.setItem("admin_name", by.value.trim());
+    coinBusy = true;
+    try {
+      const r = await api("POST", "/devices/" + encodeURIComponent(d.device_id) + "/coins", { amount: delta, reason: reason.value.trim(), by: by.value.trim(), request_id: coinReqId });
+      coinForm = { amount: "", reason: "" };
+      say(r.duplicate ? "Already applied (not added twice). Balance: " + r.tokens : `Done: ${signed(delta)} coins. New balance: ${r.tokens}`, true);
+    } catch (e) { say(e.message, false); }
+    coinBusy = false;
+    await openDevice(d.device_id); // new request id for the next change
+  };
+  return [
+    h("div", { class: "row" }, h("button", { onclick: () => { coinDevice = null; notice = null; openCoins(); } }, "← Back"), h("h2", {}, "Device " + d.device_id)),
+    h("div", { class: "form" },
+      h("label", {}, "Coins now", h("b", { style: "font-size:28px;color:#c6f432" }, String(d.tokens))),
+      h("label", {}, "Platform", h("span", {}, [d.platform, d.app_version].filter(Boolean).join(" ") || "-")),
+      h("label", {}, "Registered", h("span", {}, when(d.created_at))),
+      h("label", {}, "Last used", h("span", {}, when(d.last_used_at))),
+      h("label", {}, "Welcome coins given", h("span", {}, d.welcome_tokens_granted === null ? "-" : String(d.welcome_tokens_granted)))),
+    h("div", { class: "form" },
+      h("label", {}, "Coins", amount), h("label", {}, "Reason (saved in history)", reason), h("label", {}, "Your name", by),
+      h("div", { class: "wide" },
+        h("button", { class: "primary", onclick: () => change(1) }, "+ Add coins"), " ",
+        h("button", { class: "danger", onclick: () => change(-1) }, "− Remove coins"),
+        h("span", { class: "hint" }, "  The balance can never go below 0. Every change is saved in the history below."))),
+    h("div", { class: "row" }, h("h2", {}, "History")),
+    txTable(coinDevice.history, false),
+  ];
+}
+
+// ---------- API users (partner companies calling /v1 with X-API-Key) ----------
+function apiUsersView() {
+  const name = h("input", { placeholder: "Company / platform name" });
+  const startCredits = h("input", { type: "number", min: 0, step: 1, placeholder: "Starting credits (0)" });
+  const create = () => {
+    if (!name.value.trim()) { say("Enter a name", false); return render(); }
+    return run(async () => {
+      const r = await api("POST", "/api-users", { name: name.value.trim(), credits: startCredits.value === "" ? 0 : startCredits.value });
+      newKey = { name: r.data.name, key: r.key };
+    }, "API user created. Copy the key now: it is shown only once.");
+  };
+  return [
+    h("div", { class: "row" }, h("h2", {}, `API users (${apiUsers.length})`)),
+    h("p", { class: "hint" }, "Companies that call the partner API (/v1) with the header X-API-Key. Each generation spends the template's coins from their credits. See docs/API_V1.md."),
+    newKey && h("div", { class: "msg ok" },
+      h("div", {}, `API key for ${newKey.name} (shown only once, store it safely):`),
+      h("div", { class: "row", style: "margin:8px 0 0" },
+        h("input", { value: newKey.key, readOnly: true, style: "flex:1;font-family:monospace", onfocus: (e) => e.target.select() }),
+        h("button", { onclick: async (e) => { try { await navigator.clipboard.writeText(newKey.key); e.target.textContent = "Copied"; } catch { e.target.textContent = "Select and copy manually"; } } }, "Copy"))),
+    h("div", { class: "form" }, h("label", {}, "Name", name), h("label", {}, "Starting credits", startCredits),
+      h("div", { class: "wide" }, h("button", { class: "primary", onclick: create }, "+ Create API user"))),
+    apiUsers.length ? h("table", {},
+      h("thead", {}, h("tr", {}, ...["Name", "Key", "Credits", "Add / remove credits", "Requests", "Last used", "Active", ""].map((x) => h("th", {}, x)))),
+      h("tbody", {}, apiUsers.map((u) => {
+        const n = h("input", { value: u.name });
+        const a = h("input", { type: "checkbox", checked: u.active });
+        const add = h("input", { type: "number", step: 1, placeholder: "+100 / -50", style: "width:110px" });
+        const addCredits = () => {
+          const v = Number(add.value);
+          if (!Number.isInteger(v) || v === 0) { say("Enter a whole number (negative to remove)", false); return render(); }
+          if (!confirm(`${v > 0 ? "Add" : "Remove"} ${Math.abs(v)} credits ${v > 0 ? "to" : "from"} ${u.name}?\nCredits: ${u.credits} → ${u.credits + v}`)) return;
+          newKey = null; // the full key is shown only right after it was created
+          return run(() => api("PUT", "/api-users/" + u.id, { add_credits: v }), `Credits updated for ${u.name}`);
+        };
+        return h("tr", { class: u.active ? "" : "off" },
+          h("td", {}, n), h("td", { class: "hint", style: "font-family:monospace" }, u.key_preview),
+          h("td", {}, h("b", {}, String(u.credits))),
+          h("td", {}, add, " ", h("button", { onclick: addCredits }, "Apply")),
+          h("td", {}, String(u.requests)), h("td", { class: "hint" }, u.last_used_at ? new Date(u.last_used_at).toLocaleString() : "-"),
+          h("td", {}, a),
+          h("td", {}, h("button", { onclick: () => { newKey = null; run(() => api("PUT", "/api-users/" + u.id, { name: n.value, active: a.checked }), "Saved"); } }, "Save"), " ",
+            h("button", { class: "danger", onclick: () => confirm(`Delete "${u.name}"? Their key stops working immediately.`) && (newKey = null, true) && run(() => api("DELETE", "/api-users/" + u.id), "Deleted") }, "Delete")));
+      }))) : h("p", { class: "hint" }, "No API users yet."),
+  ];
+}
+
 function render() {
-  app.replaceChildren(...(token ? shell(tab === "templates" ? templatesView() : categoriesView()) : [loginView()]));
+  app.replaceChildren(...(token ? shell(tab === "templates" ? templatesView() : tab === "coins" ? coinsView() : tab === "api users" ? apiUsersView() : categoriesView()) : [loginView()]));
 }
 
 if (token) load().then(render).catch(() => logout()); else render();

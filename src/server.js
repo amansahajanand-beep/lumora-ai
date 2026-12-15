@@ -3,10 +3,11 @@ import { connectDB, disconnectDB } from "./db.js";
 import { seedCatalog } from "./catalog.js";
 import { ensureV1Indexes, failStaleTasks } from "./v1/routes.js";
 import { createApp } from "./app.js";
+import { ensureTokenIndexes } from "./usage.js";
 
 await connectDB();
 await seedCatalog();
-if (config.mongoUri) { await ensureV1Indexes(); await failStaleTasks(); }
+if (config.mongoUri) { await ensureTokenIndexes(); await ensureV1Indexes(); await failStaleTasks(); }
 const app = createApp();
 
 if (!config.mockAi && !config.ailab.apiKey) {

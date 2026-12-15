@@ -13,4 +13,6 @@ const usageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+usageSchema.index({ createdAt: -1 }); // admin: newest devices first
+
 export default mongoose.models.Usage || mongoose.model("Usage", usageSchema);

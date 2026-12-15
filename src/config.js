@@ -17,6 +17,11 @@ export const config = {
   get cdnBase() { return (process.env.CDN_BASE_URL || "").replace(/\/+$/, ""); },
   get mongoUri() { return process.env.MONGODB_URI || ""; },
   get welcomeTokens() { return int(process.env.WELCOME_TOKENS, 50); },
+  // Anti-abuse: at most this many NEW devices per IP get welcome tokens per window (0 = no limit).
+  get welcomePerIp() { return int(process.env.WELCOME_PER_IP, 5); },
+  get welcomeIpWindowHours() { return int(process.env.WELCOME_IP_WINDOW_HOURS, 24) || 24; },
+  // POST /api/register-device: requests per minute per IP that create a NEW device (0 = no limit).
+  get registerRateLimit() { return int(process.env.REGISTER_RATE_LIMIT_PER_MIN, 30); },
   get seedFile() {
     return path.resolve(ROOT, process.env.SEED_FILE || "data/lumora_ai_tools.json");
   },
