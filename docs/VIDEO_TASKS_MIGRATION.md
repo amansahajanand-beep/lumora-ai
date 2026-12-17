@@ -30,6 +30,13 @@ The `templates` collection gets 5 **optional** fields for Mytrend video template
 - Rollback: deploy the previous code; the extra fields are ignored. Copied preview files in Spaces can be deleted (the templates would then need a preview URL again).
 - If `CDN_BASE_URL` is set and Spaces is not used, a local `/videos/previews/...` path is served from that CDN host, so use Spaces, or make the CDN serve `/videos/`.
 
+## What the import reads and never imports
+
+- Only `GET /v1/categories?section=main` is requested (never the private section, never the unfiltered list). Categories and templates are read live: `helloween`, `festival`, `dance`, `general` and any new main category are imported without code changes.
+- Always held back (shown as "Excluded"): private / 18+ categories (`romance_kissing`, adult/nsfw ids, a non-main `section`, a private/adult flag, a minimum age of 18), templates that name adult content, and the entries listed in `VIDEO_EXCLUDE_CATEGORIES` (default `uncategorized`) and `VIDEO_EXCLUDE_TEMPLATES` (default `ugtuhgyu`).
+- Their template lists are not even requested, and nothing is activated automatically: imports start inactive unless the admin ticks "Activate in the app".
+- A key with a wide scope (one that can also see private categories) imports the same main categories as a narrow one. If `helloween` is not returned for a key, that key's scope does not include it: ask the provider.
+
 ## Before deploying (production)
 
 1. Back up the production database: `mongodump --uri "$MONGODB_URI" --out backup-$(date +%F)` (store it off the server).
