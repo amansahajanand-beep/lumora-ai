@@ -232,8 +232,12 @@ export const FEATURES = [
       { name: "category", label: "Remote category id", type: "text", hint: "e.g. dance, action, romance" },
       { name: "template", label: "Remote template id", type: "text", hint: "optional; empty = the API default" },
     ],
-    run: runVideo,
-    files: [{ field: "image", upstream: "image", required: true, ...photo(10, ["jpeg", "png", "webp"]) }],
+    run: runVideo, // retired stub: video templates run as background tasks (src/video/tasks.js), not through this
+    // Mytrend takes JPEG/PNG only. "image_2" is the second person of a two-person template (checked in src/video/tasks.js).
+    files: [
+      { field: "image", upstream: "image", required: true, ...photo(10, ["jpeg", "png"]) },
+      { field: "image_2", upstream: "image_2", required: false, ...photo(10, ["jpeg", "png"]) },
+    ],
     options: (body) => {
       const category = text(body.category);
       if (!/^[a-z0-9_]{1,40}$/.test(category)) throw new ApiError(400, "category is required (a-z, 0-9, _; the video API category id)");

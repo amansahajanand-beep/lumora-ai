@@ -28,6 +28,8 @@ export const config = {
   get uploadsDir() { return path.resolve(ROOT, process.env.UPLOADS_DIR || "uploads"); },
   get resultsDir() { return path.resolve(ROOT, process.env.RESULTS_DIR || "public/results"); },
   get publicDir() { return path.resolve(ROOT, "public"); },
+  // Generated videos kept for good (local fallback when DigitalOcean Spaces is not configured).
+  get videosDir() { return path.resolve(ROOT, process.env.VIDEOS_DIR || "public/videos"); },
   ailab: {
     get apiKey() { return process.env.AILAB_API_KEY || ""; },
     get baseUrl() { return process.env.AILAB_BASE_URL || "https://www.ailabapi.com"; },
@@ -35,10 +37,19 @@ export const config = {
     get maxWaitMs() { return int(process.env.AILAB_MAX_WAIT_MS, 5 * 60 * 1000); },
   },
   video: {
-    get baseUrl() { return (process.env.VIDEO_API_BASE_URL || "").replace(/\/+$/, ""); },
-    get apiKey() { return process.env.VIDEO_API_KEY || ""; },
+    // Accepts "http://host" or "http://host/v1": the client paths already start with /v1.
+    get baseUrl() { return (process.env.VIDEO_API_BASE_URL || "").trim().replace(/\/+$/, "").replace(/\/v1$/i, ""); },
+    get apiKey() { return (process.env.VIDEO_API_KEY || "").trim(); },
+    // scheme://host[:port] of the video API: its preview videos are allowed in the admin page (CSP media-src).
+    get origin() { try { return new URL(this.baseUrl).origin; } catch { return ""; } },
     get pollMs() { return int(process.env.VIDEO_POLL_MS, 3000) || 3000; },
+    // Delay before the first retry of a failed start (then x3). Only network / 502 / 503 / 504 are retried.
+    get retryMs() { return int(process.env.VIDEO_RETRY_MS, 1000) || 1000; },
+    // A generation that Mytrend does not finish in this time is failed and refunded.
     get maxWaitMs() { return int(process.env.VIDEO_MAX_WAIT_MS, 10 * 60 * 1000); },
+    // Mytrend serves previews over plain http, which browsers and apps refuse on https pages.
+    // When on (default), the import/sync copies each preview video to our own storage (https). Set VIDEO_COPY_PREVIEWS=0 to keep the Mytrend links.
+    get copyPreviews() { return !/^(0|false|no|off)$/i.test(String(process.env.VIDEO_COPY_PREVIEWS ?? "1").trim()); },
   },
   admin: {
     get password() { return process.env.ADMIN_PASSWORD || ""; },
@@ -50,6 +61,9 @@ export const config = {
     get bucket() { return process.env.SPACES_BUCKET || ""; },
     get region() { return process.env.SPACES_REGION || ""; }, // e.g. blr1, nyc3, sgp1
     get prefix() { return (process.env.SPACES_PREFIX ?? "templates").replace(/^\/+|\/+$/g, ""); },
+    // Mytrend preview videos copied to our storage: kept apart from users' generated videos (videoPrefix) so a cleanup of those cannot remove them.
+    get previewPrefix() { return (process.env.SPACES_PREVIEW_PREFIX ?? `${this.prefix ? this.prefix + "/" : ""}video`).replace(/^\/+|\/+$/g, ""); },
+    get videoPrefix() { return (process.env.SPACES_VIDEO_PREFIX ?? "videos").replace(/^\/+|\/+$/g, ""); }, // generated videos
     get endpoint() { return process.env.SPACES_ENDPOINT || `https://${this.region}.digitaloceanspaces.com`; },
     // Public base URL (set to your CDN / custom domain if you use one)
     get publicUrl() { return (process.env.SPACES_PUBLIC_URL || `https://${this.bucket}.${this.region}.digitaloceanspaces.com`).replace(/\/+$/, ""); },

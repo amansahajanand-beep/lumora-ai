@@ -4,10 +4,18 @@ import { seedCatalog } from "./catalog.js";
 import { ensureV1Indexes, failStaleTasks } from "./v1/routes.js";
 import { createApp } from "./app.js";
 import { ensureTokenIndexes } from "./usage.js";
+import VideoTask from "./models/VideoTask.js";
+import { reconcileTasks, cleanupStaleUploads } from "./video/tasks.js";
 
 await connectDB();
 await seedCatalog();
-if (config.mongoUri) { await ensureTokenIndexes(); await ensureV1Indexes(); await failStaleTasks(); }
+if (config.mongoUri) {
+  await ensureTokenIndexes(); await ensureV1Indexes(); await failStaleTasks();
+  await VideoTask.createIndexes().catch((e) => console.error("Could not create VideoTask indexes:", e.message)); // new collection "videotasks"
+  reconcileTasks().catch((e) => console.error("Video task reconcile failed:", e.message)); // resume running videos, finish refunds
+}
+cleanupStaleUploads(); // photos only live until Mytrend has them
+setInterval(cleanupStaleUploads, 60 * 60 * 1000).unref();
 const app = createApp();
 
 if (!config.mockAi && !config.ailab.apiKey) {

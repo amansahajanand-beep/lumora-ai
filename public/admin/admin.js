@@ -4,6 +4,11 @@ let token = sessionStorage.getItem("admin_token") || "";
 let tab = "templates";
 let features = [], categories = [], templates = [], apiUsers = [];
 let rawJson = ""; // last "View video API JSON" result
+let mytrendCats = null; // last "Check Mytrend categories" result
+let mtTpl = null; // last "Check Mytrend templates" result
+let mtConn = null, mtSync = null, mtTasks = null, mtTaskFilter = ""; // Mytrend tab
+const mtPick = new Set(); // remote template ids ticked for import
+let mtOpts = { category: "", cost: "20", activate: false };
 let newKey = null; // shown once after creating an API user
 let notice = null;
 
@@ -17,6 +22,31 @@ const h = (tag, props = {}, ...kids) => {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   return el;
 };
+
+// Mytrend previews are short videos (no file extension); everything else is an image.
+const isVideoPreview = (t) => t.feature === "video_api" || /\.(mp4|webm|mov)(\?|$)/i.test(t.preview_url || "");
+const VIDEO_STYLE = "width:72px;max-height:128px;border-radius:6px;background:#000";
+// A plain-http video cannot play on an https admin page (browsers upgrade or block it), so the server fetches it on request.
+function proxiedVideo(url, props) {
+  const box = h("div", {});
+  const btn = h("button", { type: "button", onclick: async () => {
+    btn.disabled = true; btn.textContent = "Loading…";
+    try {
+      const res = await fetch("/admin/api/video/preview?url=" + encodeURIComponent(url), { headers: token ? { Authorization: "Bearer " + token } : {} });
+      if (!res.ok) throw new Error("preview failed");
+      box.replaceChildren(h("video", { src: URL.createObjectURL(await res.blob()), muted: true, controls: true, autoplay: true, loop: true, playsInline: true, style: VIDEO_STYLE, ...props }));
+    } catch { btn.disabled = false; btn.textContent = "Play (retry)"; }
+  } }, "Play");
+  box.append(btn);
+  return box;
+}
+const previewEl = (t, props = {}) => (isVideoPreview(t)
+  ? (/^http:\/\//i.test(t.preview_url || "")
+    ? proxiedVideo(t.preview_url, props)
+    : h("video", { src: t.preview_url, muted: true, controls: true, preload: "metadata", playsInline: true, style: VIDEO_STYLE, ...props }))
+  : h("img", { src: t.preview_url, alt: "", ...props }));
+const photosLabel = (faces, labels) => (faces === 2 ? `2 photos (${(labels || []).join(" / ") || "two people"})` : "1 photo");
+const videoSize = (t) => [t.duration_s ? t.duration_s + "s" : "", t.width && t.height ? `${t.width}x${t.height}` : ""].filter(Boolean).join(" · ");
 
 async function api(method, url, body) {
   const isForm = body instanceof FormData;
@@ -61,7 +91,7 @@ function loginView() {
 function shell(content) {
   return [
     h("header", {}, h("h1", {}, "Lumora Admin"),
-      h("nav", {}, ...["templates", "categories", "coins", "api users"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else render(); } }, t[0].toUpperCase() + t.slice(1)))),
+      h("nav", {}, ...["templates", "categories", "mytrend", "coins", "api users"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else if (t === "mytrend") openMytrend(); else render(); } }, t[0].toUpperCase() + t.slice(1)))),
       h("button", { onclick: logout }, "Log out")),
     h("main", {}, notice && h("div", { class: "msg " + (notice.ok ? "ok" : "err") }, notice.text), content),
   ];
@@ -75,6 +105,7 @@ function templatesView() {
   const catName = (id) => categories.find((c) => c.id === id)?.name || id;
   const feat = (id) => features.find((f) => f.id === id)?.name || id;
   return [
+    mytrendTemplatesPanel(),
     h("div", { class: "row" }, h("h2", {}, `Templates (${templates.length})`),
       h("button", { onclick: async () => {
         const c = prompt("Video platform category id (empty = list of categories):", "");
@@ -83,20 +114,65 @@ function templatesView() {
         catch (e) { rawJson = ""; say(e.message, false); }
         render();
       } }, "View video API JSON"), " ",
-      h("button", { onclick: () => confirm("Import all categories and templates from the video platform? Existing ones are kept.") && run(async () => { const r = await api("POST", "/video/import", {}); say(`Imported ${r.templates} templates, ${r.categories} categories (${r.skipped} skipped)`, true); }) }, "Import from video platform"), " ",
       h("button", { class: "primary", onclick: () => { editing = { isNew: true, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
     rawJson && h("pre", { style: "background:#111;color:#c6f432;padding:12px;border-radius:8px;overflow:auto;max-height:420px;user-select:all" }, rawJson),
     h("table", {},
-      h("thead", {}, h("tr", {}, ...["", "Name", "Category", "AILab API", "Preset", "Coins", "Active", ""].map((t) => h("th", {}, t)))),
+      h("thead", {}, h("tr", {}, ...["", "Name", "Category", "Engine", "Photos / video", "Preset", "Coins", "Active", ""].map((t) => h("th", {}, t)))),
       h("tbody", {}, templates.map((t) => h("tr", { class: t.active ? "" : "off" },
-        h("td", {}, t.preview_url ? h("img", { src: t.preview_url, alt: "" }) : h("span", { class: "hint" }, "no image")),
+        h("td", {}, t.preview_url ? previewEl(t) : h("span", { class: "hint" }, "no image")),
         h("td", {}, h("b", {}, t.name), h("div", { class: "hint" }, t.id + (t.tagline ? " · " + t.tagline : ""))),
         h("td", {}, catName(t.category)), h("td", {}, feat(t.feature)),
+        t.feature === "video_api"
+          ? h("td", {}, photosLabel(t.min_people === 2 ? 2 : 1, t.slot_labels), h("div", { class: "hint" }, videoSize(t) || "size not stored yet (run Check for changes, Apply)"))
+          : h("td", { class: "hint" }, "-"),
         h("td", { class: "hint" }, Object.entries(t.options || {}).map(([k, v]) => `${k}=${v}`).join(", ") || "-"),
         h("td", {}, String(t.cost_coins)), h("td", {}, t.active ? "yes" : "no"),
         h("td", {}, h("button", { onclick: () => { editing = structuredClone(t); notice = null; render(); } }, "Edit"), " ",
           h("button", { class: "danger", onclick: () => confirm(`Delete "${t.name}"?`) && run(() => api("DELETE", "/templates/" + t.id), "Deleted") }, "Delete")))))),
   ];
+}
+
+// ---------- Mytrend video templates (main categories only) ----------
+function mytrendTemplatesPanel() {
+  const check = async () => {
+    try {
+      mtTpl = await api("GET", "/video/templates/preview" + (mtOpts.category ? "?category=" + encodeURIComponent(mtOpts.category) : ""));
+      mtPick.clear();
+      say(`Mytrend: ${mtTpl.items.length} main templates found`, true);
+    } catch (e) { mtTpl = null; say(e.message, false); }
+    render();
+  };
+  const doImport = (ids) => run(async () => {
+    const r = await api("POST", "/video/templates/import", { ...(mtOpts.category ? { category: mtOpts.category } : {}), ...(ids ? { ids } : {}), cost_coins: mtOpts.cost, activate: mtOpts.activate });
+    mtTpl = await api("GET", "/video/templates/preview" + (mtOpts.category ? "?category=" + encodeURIComponent(mtOpts.category) : ""));
+    mtPick.clear();
+    say(`Mytrend import: ${r.created.length} added${mtOpts.activate ? " (active)" : " (inactive: switch them on when ready)"}, ${r.existing.length} already existed, ${r.skipped.length} skipped, ${r.excluded_private.length} private excluded, previews copied to our storage: ${r.previews_copied}${r.previews_failed ? ` | ${r.previews_failed} previews NOT copied (${(r.preview_failures || []).map((f) => f.slug + ": " + f.reason).join("; ")}). Mytrend tab, Check for changes, Apply tries again` : ""}`, true);
+  });
+  const catSel = h("select", { onchange: () => { mtOpts.category = catSel.value; mtTpl = null; mtPick.clear(); render(); } },
+    h("option", { value: "" }, "All main categories"),
+    ...categories.map((c) => h("option", { value: c.id, selected: c.id === mtOpts.category }, c.name)));
+  const cost = h("input", { type: "number", min: 0, step: 1, value: mtOpts.cost, style: "width:80px", oninput: () => (mtOpts.cost = cost.value) });
+  const act = h("input", { type: "checkbox", checked: mtOpts.activate, onchange: () => (mtOpts.activate = act.checked) });
+  const fresh = mtTpl ? mtTpl.items.filter((i) => i.status === "new") : [];
+  const label = (i) => photosLabel(i.faces, i.slot_labels);
+  return h("div", { style: "border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:20px" },
+    h("div", { class: "row" }, h("h2", {}, "Mytrend video templates"), h("span", { class: "hint" }, "Main (public) categories only. Private and 18+ templates are never imported.")),
+    h("div", { class: "row" }, h("label", {}, "Category ", catSel), " ", h("button", { onclick: check }, "Check Mytrend templates"), " ",
+      h("label", {}, "Coins per video ", cost), " ", h("label", {}, act, " Activate in the app"),
+      fresh.length > 0 && h("button", { class: "primary", onclick: () => mtPick.size && confirm(`Import ${mtPick.size} selected templates${mtOpts.activate ? " as ACTIVE" : " (inactive)"}?`) && doImport([...mtPick]) }, "Import selected"),
+      fresh.length > 0 && h("button", { class: "primary", onclick: () => confirm(`Import all ${fresh.length} new templates${mtOpts.activate ? " as ACTIVE" : " (inactive)"}? Existing ones are not changed.`) && doImport(null) }, `Import all new (${fresh.length})`)),
+    !mtOpts.activate && h("p", { class: "hint" }, "Imported templates start inactive so the app does not list them until you switch them on."),
+    mtTpl && mtTpl.failed_categories.length > 0 && h("p", { class: "msg err" }, "Could not read: " + mtTpl.failed_categories.map((f) => `${f.category} (${f.error})`).join(", ")),
+    mtTpl && mtTpl.excluded_private.length > 0 && h("p", { class: "hint" }, `Excluded (private): ${mtTpl.excluded_private.join(", ")}`),
+    mtTpl && h("table", {},
+      h("thead", {}, h("tr", {}, ...["", "Preview", "Template", "Category", "Photos", "Video", "Status"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, mtTpl.items.map((i) => h("tr", { class: i.status === "new" ? "" : "off" },
+        h("td", {}, i.status === "new" ? h("input", { type: "checkbox", checked: mtPick.has(i.id), onchange: (e) => (e.target.checked ? mtPick.add(i.id) : mtPick.delete(i.id)) }) : null),
+        h("td", {}, i.preview_url ? h("div", {}, previewEl({ feature: "video_api", preview_url: i.preview_url }), h("div", {}, h("a", { href: i.preview_url, target: "_blank", rel: "noopener", class: "hint" }, "open"))) : h("span", { class: "hint" }, "none")),
+        h("td", {}, h("b", {}, i.name), h("div", { class: "hint" }, i.id)),
+        h("td", {}, i.category), h("td", {}, label(i)),
+        h("td", { class: "hint" }, videoSize(i) || "-"),
+        h("td", {}, h("span", { class: "tag" }, i.status === "category_missing" ? "import its category first" : i.status)))))));
 }
 
 function templateForm() {
@@ -139,14 +215,14 @@ function templateForm() {
       t.isNew ? input("id", "ID (a-z, 0-9, _ — cannot change later)", { placeholder: "old_you" }) : h("label", {}, "ID", h("input", { value: t.id, disabled: true })),
       input("name", "Name", { placeholder: "Old You" }), input("tagline", "Tagline", { placeholder: "See yourself at 70" }),
       h("label", {}, "Category", catSel),
-      h("label", {}, "AILab API", featSel, h("span", { class: "hint" }, feature?.description || "")),
+      h("label", {}, "Engine", featSel, h("span", { class: "hint" }, feature?.description || "")),
       input("cost_coins", "Coins per generation", { type: "number", min: 0 }),
       h("fieldset", {}, h("legend", {}, "Preset values (fixed for this template; leave empty if the app lets the user choose)"),
         presetFields.length ? presetFields : h("span", { class: "hint" }, "This API has no options.")),
       input("order", "Sort order", { type: "number" }), input("gender", "Gender"), input("aspect_ratio", "Aspect ratio"), input("min_people", "Min people", { type: "number" }),
-      h("fieldset", { class: "wide" }, h("legend", {}, "Preview image"),
-        t.preview_url && h("img", { class: "prev", src: t.preview_url }),
-        h("label", {}, "Upload image (JPEG/PNG/WebP, max 3 MB) — saved to DigitalOcean Spaces", file),
+      h("fieldset", { class: "wide" }, h("legend", {}, "Preview (video templates: the video; others: an image)"),
+        t.preview_url && previewEl(t, { class: "prev" }),
+        h("label", {}, "Upload image (JPEG/PNG/WebP, max 3 MB) — saved to DigitalOcean Spaces. For a video template this replaces its preview video.", file),
         h("label", {}, "…or paste a Preview URL (an uploaded image overrides this)", previewUrl)),
       h("label", {}, "Active (visible in the app)", active),
       h("div", { class: "wide" }, h("button", { class: "primary", onclick: save }, "Save"), " ", h("button", { onclick: () => { editing = null; render(); } }, "Cancel"))),
@@ -159,8 +235,27 @@ function categoriesView() {
   const name = h("input", { placeholder: "Name" });
   const sub = h("input", { placeholder: "Subtitle" });
   const add = () => run(async () => { await api("POST", "/categories", { id: id.value, name: name.value, subTitle: sub.value, order: categories.length }); }, "Category added");
+  const check = async () => {
+    try { mytrendCats = await api("GET", "/video/categories/preview"); say(`Mytrend: ${mytrendCats.items.length} main categories found`, true); }
+    catch (e) { mytrendCats = null; say(e.message, false); }
+    render();
+  };
+  const importNew = () => run(async () => {
+    const r = await api("POST", "/video/categories/import", {});
+    mytrendCats = await api("GET", "/video/categories/preview");
+    say(`Mytrend import: ${r.created.length} added, ${r.existing.length} already existed, ${r.skipped.length} skipped, ${r.excluded_private.length} private excluded`, true);
+  });
+  const newCount = mytrendCats ? mytrendCats.items.filter((i) => i.status === "new").length : 0;
   return [
-    h("div", { class: "row" }, h("h2", {}, "Categories")),
+    h("div", { class: "row" }, h("h2", {}, "Mytrend video categories"),
+      h("button", { onclick: check }, "Check Mytrend categories"), " ",
+      mytrendCats && newCount > 0 && h("button", { class: "primary", onclick: () => confirm(`Add ${newCount} new categories from Mytrend? Existing categories are not changed.`) && importNew() }, `Import ${newCount} new`)),
+    h("p", { class: "hint" }, "Only main (public) categories are listed. Private and 18+ categories are never imported. Templates are not imported here."),
+    mytrendCats && h("table", {},
+      h("thead", {}, h("tr", {}, ...["Mytrend id", "Name", "Templates", "Status"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, mytrendCats.items.map((i) => h("tr", {}, h("td", {}, i.id), h("td", {}, i.name), h("td", {}, i.templates ?? "-"), h("td", {}, h("span", { class: "tag" }, i.status)))))),
+    mytrendCats && mytrendCats.excluded_private.length > 0 && h("p", { class: "hint" }, `Excluded (private): ${mytrendCats.excluded_private.join(", ")}`),
+    h("div", { class: "row", style: "margin-top:24px" }, h("h2", {}, "Categories")),
     h("div", { class: "form" }, id, name, sub, h("button", { class: "primary", onclick: add }, "+ Add category")),
     h("table", {},
       h("thead", {}, h("tr", {}, ...["ID", "Name", "Subtitle", "Order", "Active", ""].map((x) => h("th", {}, x)))),
@@ -317,8 +412,98 @@ function apiUsersView() {
   ];
 }
 
+// ---------- Mytrend: connection, template sync, video tasks ----------
+async function openMytrend() {
+  await loadTasks();
+  render();
+}
+async function loadTasks() {
+  try { mtTasks = await api("GET", "/video/tasks" + (mtTaskFilter ? "?status=" + mtTaskFilter : "")); }
+  catch (e) { mtTasks = null; say(e.message, false); }
+}
+
+// Preview report of a sync: what each template has now, what it would get, and why. Shown before and after Apply.
+const PREVIEW_STATUS = {
+  will_copy: "will be copied", unreachable: "Mytrend preview not reachable", will_link: "will use the Mytrend link", not_attempted: "not tried (stopped after failures)",
+  copied: "copied", failed: "copy FAILED", linked: "Mytrend link stored", not_on_mytrend: "not on Mytrend: cannot repair", no_preview_at_mytrend: "Mytrend has no preview",
+};
+function previewReport(sync) {
+  const rows = sync.previews || [];
+  const kept = sync.previews_kept || 0;
+  const summary = Object.entries(sync.previews_summary || {}).map(([k, v]) => `${PREVIEW_STATUS[k] || k}: ${v}`).join(" · ");
+  const short = (u) => (u ? (u.length > 70 ? u.slice(0, 34) + "…" + u.slice(-30) : u) : "(empty)");
+  return h("div", { style: "margin-top:12px" },
+    h("div", { class: "row" }, h("h3", {}, sync.applied ? "Preview result" : "Previews: review before applying"),
+      h("span", { class: "hint" }, `${rows.length} need attention${kept ? ` · ${kept} working previews are kept as they are` : ""}`)),
+    summary && h("p", { class: "hint" }, summary),
+    rows.length > 0 && h("table", {},
+      h("thead", {}, h("tr", {}, ...["Template", "Old URL", "New URL", "Status"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, rows.map((p) => h("tr", { class: ["copied", "will_copy", "linked", "will_link"].includes(p.status) ? "" : "off" },
+        h("td", {}, h("b", {}, p.name || p.slug), h("div", { class: "hint" }, p.slug)),
+        h("td", { class: "hint", title: p.old_url }, short(p.old_url)),
+        h("td", { class: "hint", title: p.new_url }, p.new_url ? short(p.new_url) : "-"),
+        h("td", {}, h("span", { class: "tag" }, PREVIEW_STATUS[p.status] || p.status), h("div", { class: "hint" }, p.detail || "")))))));
+}
+
+function mytrendView() {
+  const test = async () => {
+    try { mtConn = await api("GET", "/video/test"); say(mtConn.ok ? "Mytrend connection OK" : mtConn.message, mtConn.ok); }
+    catch (e) { mtConn = null; say(e.message, false); }
+    render();
+  };
+  const sync = async (apply) => {
+    const dm = document.getElementById("mt-deactivate")?.checked === true;
+    try { mtSync = await api("POST", "/video/templates/sync", { apply, deactivate_missing: dm }); say(apply ? "Sync applied" : "Sync checked (nothing was changed)", true); if (apply) await load(); }
+    catch (e) { mtSync = null; say(e.message, false); }
+    render();
+  };
+  const reconcile = () => confirm("Resume running videos and finish any unfinished refunds?") && run(async () => {
+    const r = await api("POST", "/video/tasks/reconcile", {});
+    say(`Reconciled: ${r.resumed} resumed, ${r.failed} failed and refunded, ${r.refunds_completed} refunds completed`, true);
+    await loadTasks();
+  });
+  const tag = (t) => h("span", { class: "tag" }, t);
+  return [
+    h("div", { class: "row" }, h("h2", {}, "Mytrend connection"), h("button", { onclick: test }, "Test connection")),
+    h("p", { class: "hint" }, "The API key lives only in the server's .env. It is never shown here and never sent to the apps."),
+    mtConn && h("div", { class: "msg " + (mtConn.ok ? "ok" : "err") },
+      h("div", {}, `${mtConn.ok ? "Connected" : "Not connected"}: ${mtConn.message}${mtConn.http_status ? ` (HTTP ${mtConn.http_status})` : ""}`),
+      mtConn.ok && h("div", {}, `Main categories (${mtConn.count}): ${mtConn.categories.join(", ")}`),
+      mtConn.ok && mtConn.private_scope_warning && h("div", {}, "WARNING: a private 18+ category is visible to this key. Ask the provider to limit it to main categories."),
+      mtConn.ok && mtConn.expected_missing.length > 0 && h("div", { class: "hint" }, `Not returned right now: ${mtConn.expected_missing.join(", ")}`)),
+
+    h("div", { class: "row", style: "margin-top:24px" }, h("h2", {}, "Template sync"),
+      h("button", { onclick: () => sync(false) }, "Check for changes"), " ",
+      h("button", { class: "primary", disabled: !(mtSync && !mtSync.applied), title: "Press Check for changes first and review the list", onclick: () => confirm(`Apply the changes listed below? ${(mtSync?.previews_summary?.will_copy || 0)} previews are copied to our storage and ${mtSync?.updated?.length || 0} templates are updated. Names, prices, order and active are not touched, working https previews are kept, and nothing is deleted.`) && sync(true) }, "Apply changes"), " ",
+      h("label", {}, h("input", { type: "checkbox", id: "mt-deactivate" }), " also switch off templates Mytrend no longer lists")),
+    mtSync && h("div", { class: "msg ok" },
+      h("div", {}, `${mtSync.applied ? "Applied" : "Would change"}: ${mtSync.updated.length} templates, unchanged ${mtSync.unchanged}, new on Mytrend ${mtSync.new_available}${mtSync.applied ? `, previews copied ${mtSync.previews_copied || 0}${mtSync.previews_failed ? `, not copied ${mtSync.previews_failed}` : ""}` : ""}`),
+      mtSync.updated.length > 0 && h("div", { class: "hint" }, mtSync.updated.map((u) => `${u.slug} (${u.fields.join(", ")})`).join("; ")),
+      mtSync.removed.length > 0 && h("div", {}, `No longer on Mytrend: ${mtSync.removed.map((r) => r.slug + (r.active ? "" : " (off)")).join(", ")}${mtSync.deactivated.length ? ` | switched off: ${mtSync.deactivated.join(", ")}` : ""}`),
+      mtSync.failed_categories.length > 0 && h("div", {}, "Could not read: " + mtSync.failed_categories.map((f) => f.category).join(", "))),
+    mtSync && previewReport(mtSync),
+
+    h("div", { class: "row", style: "margin-top:24px" }, h("h2", {}, "Video tasks"),
+      h("select", { onchange: async (e) => { mtTaskFilter = e.target.value; await loadTasks(); render(); } },
+        ...["", "queued", "processing", "completed", "failed"].map((v) => h("option", { value: v, selected: v === mtTaskFilter }, v || "all"))), " ",
+      h("button", { onclick: async () => { await loadTasks(); render(); } }, "Refresh"), " ",
+      h("button", { onclick: reconcile }, "Reconcile stuck tasks")),
+    mtTasks && h("p", { class: "hint" }, Object.entries(mtTasks.counts).map(([k, v]) => `${k}: ${v}`).join(" · ") || "No video tasks yet."),
+    mtTasks && mtTasks.data.length > 0 && h("table", {},
+      h("thead", {}, h("tr", {}, ...["Time", "Device", "Template", "Status", "Photos", "Consent", "Coins", "Result", ""].map((x) => h("th", {}, x)))),
+      h("tbody", {}, mtTasks.data.map((t) => h("tr", { class: t.status === "failed" ? "off" : "" },
+        h("td", { class: "hint" }, when(t.created_at)), h("td", {}, t.device_id), h("td", {}, h("b", {}, t.template), h("div", { class: "hint" }, t.remote)),
+        h("td", {}, tag(t.status + (t.stage ? " / " + t.stage : "")), t.status === "processing" || t.status === "queued" ? h("div", { class: "hint" }, `${t.progress}% ${t.message}`) : null),
+        h("td", {}, String(t.faces)),
+        h("td", {}, t.consent.age && t.consent.rights ? tag("18+ & agreed") : tag("MISSING")),
+        h("td", {}, t.cost ? `${t.cost} ${t.refunded ? (t.refund_done ? "(refunded)" : "(refund pending)") : "(charged)"}` : "free"),
+        h("td", {}, t.video_url ? h("a", { href: t.video_url, target: "_blank", rel: "noopener", style: "color:#c6f432" }, "open video") : t.error ? h("span", { class: "hint" }, `${t.error.category}: ${t.error.message}`) : "-"),
+        h("td", { class: "hint" }, t.attempts > 1 ? `${t.attempts} tries` : ""))))),
+  ];
+}
+
 function render() {
-  app.replaceChildren(...(token ? shell(tab === "templates" ? templatesView() : tab === "coins" ? coinsView() : tab === "api users" ? apiUsersView() : categoriesView()) : [loginView()]));
+  app.replaceChildren(...(token ? shell(tab === "templates" ? templatesView() : tab === "coins" ? coinsView() : tab === "api users" ? apiUsersView() : tab === "mytrend" ? mytrendView() : categoriesView()) : [loginView()]));
 }
 
 if (token) load().then(render).catch(() => logout()); else render();
