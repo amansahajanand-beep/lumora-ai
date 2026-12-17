@@ -85,57 +85,64 @@ function loginView() {
     } catch (e) { err.textContent = e.message; err.hidden = false; }
   };
   pw.addEventListener("keydown", (e) => e.key === "Enter" && go());
-  return h("div", { class: "login" }, h("h1", { style: "color:#c6f432" }, "Lumora Admin"), err, pw, h("button", { class: "primary", onclick: go }, "Log in"));
+  return h("div", { class: "login-bg" }, h("div", { class: "login" }, h("div", { class: "brand" }, h("span", { class: "dot" }), "Lumora"), h("div", { class: "hint" }, "Admin panel. Enter your password to continue."), err, pw, h("button", { class: "primary", onclick: go }, "Log in")));
 }
 
+const NAV = [["templates", "Templates", "▦"], ["categories", "Categories", "☰"], ["mytrend", "Mytrend", "▶"], ["coins", "Coins", "●"], ["api users", "API users", "⚿"]];
 function shell(content) {
+  const go = (t) => () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else if (t === "mytrend") openMytrend(); else render(); };
+  const cur = NAV.find((n) => n[0] === tab);
   return [
-    h("header", {}, h("h1", {}, "Lumora Admin"),
-      h("nav", {}, ...["templates", "categories", "mytrend", "coins", "api users"].map((t) => h("button", { class: tab === t ? "on" : "", onclick: () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else if (t === "mytrend") openMytrend(); else render(); } }, t[0].toUpperCase() + t.slice(1)))),
-      h("button", { onclick: logout }, "Log out")),
-    h("main", {}, notice && h("div", { class: "msg " + (notice.ok ? "ok" : "err") }, notice.text), content),
+    h("div", { class: "app" },
+      h("aside", { class: "nav" },
+        h("div", { class: "brand" }, h("span", { class: "dot" }), "Lumora"),
+        h("nav", {}, NAV.map(([id, label, ico]) => h("button", { class: "nav-item" + (tab === id ? " on" : ""), onclick: go(id) }, h("span", { class: "ico" }, ico), label))),
+        h("button", { class: "nav-item logout", onclick: logout }, h("span", { class: "ico" }, "⎋"), "Log out")),
+      h("main", {}, h("div", { class: "page-title" }, cur ? cur[1] : ""), content)),
+    notice && h("div", { class: "toast " + (notice.ok ? "ok" : "err"), onclick: (e) => e.currentTarget.remove() }, notice.text),
   ];
 }
 
 // ---------- templates ----------
 let editing = null; // null | {} (new) | template (edit)
-let tplCat = localStorage.getItem("admin_tpl_cat") || ""; // category filter; also the default for "+ New template"
+let tplCat = localStorage.getItem("admin_tpl_cat") || ""; // sidebar category; also the default for "+ New template"
+let tplQ = ""; // name search
 const setTplCat = (v) => { tplCat = v; localStorage.setItem("admin_tpl_cat", v); };
 
 function templatesView() {
-  if (editing) return templateForm();
   const catName = (id) => categories.find((c) => c.id === id)?.name || id;
   const feat = (id) => features.find((f) => f.id === id)?.name || id;
   if (tplCat && !categories.some((c) => c.id === tplCat)) setTplCat("");
-  const shown = tplCat ? templates.filter((t) => t.category === tplCat) : templates;
+  const q = tplQ.trim().toLowerCase();
+  const shown = templates.filter((t) => (!tplCat || t.category === tplCat) && (!q || (t.name + " " + t.id).toLowerCase().includes(q)));
+  const count = (id) => templates.filter((t) => !id || t.category === id).length;
+  const pick = (id) => () => { setTplCat(id); render(); };
+  const side = h("aside", { class: "side" }, h("div", { class: "side-title" }, "Categories"),
+    h("button", { class: "cat" + (!tplCat ? " on" : ""), onclick: pick("") }, "All", h("span", { class: "n" }, String(count("")))),
+    ...categories.map((c) => h("button", { class: "cat" + (c.id === tplCat ? " on" : ""), onclick: pick(c.id) }, c.name, h("span", { class: "n" }, String(count(c.id))))));
+  const search = h("input", { type: "search", placeholder: "Search templates…", value: tplQ, class: "search",
+    oninput: () => { tplQ = search.value; const pos = search.selectionStart; render(); const el = document.querySelector(".search"); el?.focus(); el?.setSelectionRange(pos, pos); } });
+  const toggle = (t) => {
+    const cb = h("input", { type: "checkbox", checked: t.active, onchange: () => run(() => api("PUT", "/templates/" + t.id, { active: cb.checked }), `"${t.name}" is now ${cb.checked ? "active (visible in the app)" : "hidden from the app"}`) });
+    return h("label", { class: "switch", title: t.active ? "Active: tap to hide" : "Hidden: tap to show" }, cb, h("span", { class: "sl" }));
+  };
+  const card = (t) => h("div", { class: "card" + (t.active ? "" : " off") },
+    h("div", { class: "thumb" }, t.preview_url ? previewEl(t) : h("span", { class: "hint" }, "no preview")),
+    h("div", { class: "card-body" },
+      h("div", { class: "card-top" }, h("b", {}, t.name), toggle(t)),
+      h("div", { class: "hint" }, t.id + (t.tagline ? " · " + t.tagline : "")),
+      h("div", { class: "tags" }, h("span", { class: "tag" }, catName(t.category)), h("span", { class: "tag" }, feat(t.feature)), h("span", { class: "tag" }, t.cost_coins + " coins"),
+        t.feature === "video_api" && h("span", { class: "tag" }, photosLabel(t.min_people === 2 ? 2 : 1, t.slot_labels))),
+      h("div", { class: "card-actions" },
+        h("button", { onclick: () => { editing = structuredClone(t); notice = null; render(); } }, "Edit"),
+        h("button", { class: "danger", onclick: () => confirm(`Delete "${t.name}"?`) && run(() => api("DELETE", "/templates/" + t.id), `Deleted "${t.name}"`) }, "Delete"))));
   return [
-    mytrendTemplatesPanel(),
-    h("div", { class: "row" }, h("h2", {}, `Templates (${shown.length})`),
-      h("label", {}, "Category ", h("select", { onchange: (e) => { setTplCat(e.target.value); render(); } },
-        h("option", { value: "" }, "All categories"),
-        ...categories.map((c) => h("option", { value: c.id, selected: c.id === tplCat }, c.name)))), " ",
-      h("button", { onclick: async () => {
-        const c = prompt("Video platform category id (empty = list of categories):", "");
-        if (c === null) return;
-        try { rawJson = JSON.stringify((await api("GET", "/video/raw" + (c ? "?category=" + encodeURIComponent(c.trim()) : ""))), null, 2); say("Video API response below", true); }
-        catch (e) { rawJson = ""; say(e.message, false); }
-        render();
-      } }, "View video API JSON"), " ",
-      h("button", { class: "primary", onclick: () => { editing = { isNew: true, category: tplCat || categories[0]?.id, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
-    rawJson && h("pre", { style: "background:#111;color:#c6f432;padding:12px;border-radius:8px;overflow:auto;max-height:420px;user-select:all" }, rawJson),
-    h("table", {},
-      h("thead", {}, h("tr", {}, ...["", "Name", "Category", "Engine", "Photos / video", "Preset", "Coins", "Active", ""].map((t) => h("th", {}, t)))),
-      h("tbody", {}, shown.map((t) => h("tr", { class: t.active ? "" : "off" },
-        h("td", {}, t.preview_url ? previewEl(t) : h("span", { class: "hint" }, "no image")),
-        h("td", {}, h("b", {}, t.name), h("div", { class: "hint" }, t.id + (t.tagline ? " · " + t.tagline : ""))),
-        h("td", {}, catName(t.category)), h("td", {}, feat(t.feature)),
-        t.feature === "video_api"
-          ? h("td", {}, photosLabel(t.min_people === 2 ? 2 : 1, t.slot_labels), h("div", { class: "hint" }, videoSize(t) || "size not stored yet (run Check for changes, Apply)"))
-          : h("td", { class: "hint" }, "-"),
-        h("td", { class: "hint" }, Object.entries(t.options || {}).map(([k, v]) => `${k}=${v}`).join(", ") || "-"),
-        h("td", {}, String(t.cost_coins)), h("td", {}, t.active ? "yes" : "no"),
-        h("td", {}, h("button", { onclick: () => { editing = structuredClone(t); notice = null; render(); } }, "Edit"), " ",
-          h("button", { class: "danger", onclick: () => confirm(`Delete "${t.name}"?`) && run(() => api("DELETE", "/templates/" + t.id), "Deleted") }, "Delete")))))),
+    h("div", { class: "tpl-layout" }, side,
+      h("section", { class: "tpl-main" },
+        h("div", { class: "row" }, h("h2", {}, (tplCat ? catName(tplCat) : "All templates") + ` (${shown.length})`), search,
+          h("button", { class: "primary", onclick: () => { editing = { isNew: true, category: tplCat || categories[0]?.id, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
+        shown.length ? h("div", { class: "grid" }, shown.map(card)) : h("p", { class: "hint" }, templates.length ? "No templates match." : "No templates yet. Click “+ New template”."))),
+    editing && templateForm(),
   ];
 }
 
@@ -215,26 +222,32 @@ function templateForm() {
     if (t.isNew) await api("POST", "/templates", body); else await api("PUT", "/templates/" + t.id, body);
     if (file.files[0]) { const fd = new FormData(); fd.append("image", file.files[0]); await api("POST", `/templates/${t.isNew ? body.id : t.id}/preview`, fd); }
     editing = null;
-  }, "Saved");
+  }, t.isNew ? `Template "${f.name.value}" added` : `Saved "${f.name.value}"`);
 
-  return [
-    h("div", { class: "row" }, h("h2", {}, t.isNew ? "New template" : "Edit " + t.name)),
-    h("div", { class: "form" },
-      t.isNew ? input("id", "ID (a-z, 0-9, _ — cannot change later)", { placeholder: "old_you" }) : h("label", {}, "ID", h("input", { value: t.id, disabled: true })),
-      input("name", "Name", { placeholder: "Old You" }), input("tagline", "Tagline", { placeholder: "See yourself at 70" }),
-      h("label", {}, "Category", catSel),
-      h("label", {}, "Engine", featSel, h("span", { class: "hint" }, feature?.description || "")),
-      input("cost_coins", "Coins per generation", { type: "number", min: 0 }),
-      h("fieldset", {}, h("legend", {}, "Preset values (fixed for this template; leave empty if the app lets the user choose)"),
-        presetFields.length ? presetFields : h("span", { class: "hint" }, "This API has no options.")),
-      input("order", "Sort order", { type: "number" }), input("gender", "Gender"), input("aspect_ratio", "Aspect ratio"), input("min_people", "Min people", { type: "number" }),
-      h("fieldset", { class: "wide" }, h("legend", {}, "Preview (video templates: the video; others: an image)"),
-        t.preview_url && previewEl(t, { class: "prev" }),
-        h("label", {}, "Upload image (JPEG/PNG/WebP, max 3 MB) — saved to DigitalOcean Spaces. For a video template this replaces its preview video.", file),
-        h("label", {}, "…or paste a Preview URL (an uploaded image overrides this)", previewUrl)),
-      h("label", {}, "Active (visible in the app)", active),
-      h("div", { class: "wide" }, h("button", { class: "primary", onclick: save }, "Save"), " ", h("button", { onclick: () => { editing = null; render(); } }, "Cancel"))),
-  ];
+  const close = () => { editing = null; render(); };
+  const sec = (title, ...kids) => h("section", { class: "fsec" }, h("h3", {}, title), h("div", { class: "form2" }, ...kids));
+  return h("div", { class: "drawer-wrap" },
+    h("div", { class: "scrim", onclick: close }),
+    h("div", { class: "drawer" },
+      h("div", { class: "drawer-head" }, h("h2", {}, t.isNew ? "New template" : "Edit " + t.name), h("button", { onclick: close }, "✕")),
+      h("div", { class: "drawer-body" },
+        sec("Basic",
+          t.isNew ? input("id", "ID (a-z, 0-9, _ — cannot change later)", { placeholder: "old_you" }) : h("label", {}, "ID", h("input", { value: t.id, disabled: true })),
+          input("name", "Name", { placeholder: "Old You" }), input("tagline", "Tagline", { placeholder: "See yourself at 70" }),
+          h("label", {}, "Category", catSel)),
+        sec("Engine & settings",
+          h("label", { class: "wide" }, "Engine", featSel, h("span", { class: "hint" }, feature?.description || "")),
+          input("cost_coins", "Coins per generation", { type: "number", min: 0 }),
+          h("fieldset", { class: "wide" }, h("legend", {}, "Preset values (fixed for this template; leave empty if the app lets the user choose)"),
+            presetFields.length ? presetFields : h("span", { class: "hint" }, "This API has no options."))),
+        sec("Preview",
+          t.preview_url && previewEl(t, { class: "prev" }),
+          h("label", { class: "wide" }, "Upload image (JPEG/PNG/WebP, max 3 MB) — saved to DigitalOcean Spaces. For a video template this replaces its preview video.", file),
+          h("label", { class: "wide" }, "…or paste a Preview URL (an uploaded image overrides this)", previewUrl)),
+        h("details", { class: "more" }, h("summary", {}, "More options (sort order, gender, aspect ratio, min people)"),
+          h("div", { class: "form2" }, input("order", "Sort order", { type: "number" }), input("gender", "Gender"), input("aspect_ratio", "Aspect ratio"), input("min_people", "Min people", { type: "number" }))),
+        h("label", { class: "check" }, active, " Active (visible in the app)")),
+      h("div", { class: "drawer-foot" }, h("button", { class: "primary", onclick: save }, "Save"), " ", h("button", { onclick: close }, "Cancel"))));
 }
 
 // ---------- categories ----------
@@ -472,7 +485,16 @@ function mytrendView() {
   });
   const tag = (t) => h("span", { class: "tag" }, t);
   return [
-    h("div", { class: "row" }, h("h2", {}, "Mytrend connection"), h("button", { onclick: test }, "Test connection")),
+    mytrendTemplatesPanel(),
+    h("div", { class: "row" }, h("h2", {}, "Mytrend connection"), h("button", { onclick: test }, "Test connection"), " ",
+      h("button", { onclick: async () => {
+        const c = prompt("Video platform category id (empty = list of categories):", "");
+        if (c === null) return;
+        try { rawJson = JSON.stringify((await api("GET", "/video/raw" + (c ? "?category=" + encodeURIComponent(c.trim()) : ""))), null, 2); say("Video API response below", true); }
+        catch (e) { rawJson = ""; say(e.message, false); }
+        render();
+      } }, "View video API JSON")),
+    rawJson && h("pre", { style: "background:#111;color:#c6f432;padding:12px;border-radius:8px;overflow:auto;max-height:420px;user-select:all" }, rawJson),
     h("p", { class: "hint" }, "The API key lives only in the server's .env. It is never shown here and never sent to the apps."),
     mtConn && h("div", { class: "msg " + (mtConn.ok ? "ok" : "err") },
       h("div", {}, `${mtConn.ok ? "Connected" : "Not connected"}: ${mtConn.message}${mtConn.http_status ? ` (HTTP ${mtConn.http_status})` : ""}`),
