@@ -15,7 +15,12 @@ import { login, requireAdmin } from "./auth.js";
 import deviceRoutes from "./devices.js";
 import ApiUser from "../models/ApiUser.js";
 import { newKey } from "../v1/keys.js";
-import { fetchRemoteCatalog, getJson } from "../video/client.js";
+import { fetchRemoteCatalog, getJson, testConnection } from "../video/client.js";
+import { previewMainCategories, importMainCategories } from "../video/categories.js";
+import { previewMainTemplates, importMainTemplates, syncMainTemplates } from "../video/templates.js";
+import VideoTask from "../models/VideoTask.js";
+import { reconcileTasks } from "../video/tasks.js";
+import { downloadVideo } from "../video/mytrendApi.js";
 import { spacesEnabled, uploadPublic, removeByUrl } from "../storage.js";
 
 const router = Router();
@@ -26,6 +31,10 @@ router.post("/login", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardH
   (req, res) => res.json({ token: login(req.body?.password) }));
 
 router.use(requireAdmin);
+
+// Mytrend connection test (admin only, does not need MongoDB). Returns a sanitized summary, never the key.
+router.get("/video/test", async (req, res) => res.json(await testConnection()));
+
 router.use((req, res, next) => {
   if (!config.mongoUri || mongoose.connection.readyState !== 1) {
     return next(new ApiError(503, "The dashboard needs MongoDB (MONGODB_URI)", "DB_REQUIRED"));
@@ -193,6 +202,70 @@ router.post("/templates/:id/preview", (req, res, next) => previewUpload(req, res
   }
 }));
 
+// Step 3: Mytrend video templates of the MAIN categories (private / 18+ never imported). Nothing is written by the preview.
+const REMOTE_CATEGORY = /^[A-Za-z0-9_-]{1,40}$/;
+router.get("/video/templates/preview", async (req, res) => {
+  const category = str(req.query.category);
+  if (category && !REMOTE_CATEGORY.test(category)) throw new ApiError(400, "invalid category");
+  res.json({ success: true, ...(await previewMainTemplates({ category: category || undefined })) });
+});
+
+router.post("/video/templates/import", async (req, res) => {
+  const { category, ids, cost_coins, activate } = req.body || {};
+  if (category !== undefined && (typeof category !== "string" || !REMOTE_CATEGORY.test(category))) throw new ApiError(400, "invalid category");
+  if (ids !== undefined && (!Array.isArray(ids) || ids.some((i) => typeof i !== "string"))) throw new ApiError(400, "ids must be an array of template ids");
+  res.json({ success: true, ...(await importMainTemplates({ category, ids, cost_coins, activate: activate === true || activate === "true" })) });
+});
+
+router.post("/video/templates/sync", async (req, res) => {
+  const { apply, deactivate_missing } = req.body || {};
+  res.json({ success: true, ...(await syncMainTemplates({ apply: apply === true, deactivate_missing: deactivate_missing === true })) });
+});
+
+// Plays a Mytrend preview inside the admin page. Mytrend serves previews over plain http, which an https page cannot
+// load directly, so the server fetches it. Admin-only, and only Mytrend's own preview paths are fetched (no open proxy).
+router.get("/video/preview", async (req, res, next) => {
+  const tmp = path.join(config.uploadsDir, `preview-proxy-${Date.now()}-${Math.random().toString(36).slice(2)}.mp4`);
+  try {
+    let u;
+    try { u = new URL(str(req.query.url)); } catch { throw new ApiError(400, "invalid url"); }
+    if (!config.video.origin || u.origin !== config.video.origin || !/^\/v1\/templates\/[A-Za-z0-9_.-]{1,64}\/preview$/.test(u.pathname) || u.search) {
+      throw new ApiError(400, "Only Mytrend preview links can be played here");
+    }
+    fs.mkdirSync(config.uploadsDir, { recursive: true });
+    await downloadVideo(u.href, tmp, { maxBytes: 40 * 1024 * 1024, timeout: 30 * 1000, maxRedirects: 0, minBytes: 256 });
+    res.type("video/mp4").setHeader("Cache-Control", "private, max-age=300");
+    res.sendFile(tmp, (err) => { fs.rm(tmp, { force: true }, () => {}); if (err && !res.headersSent) next(err); });
+  } catch (e) {
+    fs.rm(tmp, { force: true }, () => {});
+    next(e);
+  }
+});
+
+// Step 4-7: Mytrend video tasks (read-only list + a safe reconcile). Never shows photos, keys or Mytrend links.
+const taskRow = (t) => ({
+  task_id: t.task_id, device_id: t.device_id, template: t.template, remote: `${t.remote_category || ""}/${t.remote_template || ""}`, faces: t.faces,
+  status: t.status, stage: t.stage || "", progress: t.progress || 0, message: t.message || "",
+  cost: t.cost, charged: Boolean(t.charged), refunded: Boolean(t.refunded), refund_done: Boolean(t.refund_done),
+  consent: { age: t.consent?.age_confirmed === true && (t.faces !== 2 || t.consent?.age_confirmed_2 === true), rights: t.consent?.rights_confirmed === true && (t.faces !== 2 || t.consent?.rights_confirmed_2 === true), at: t.consent?.confirmed_at || null },
+  error: t.status === "failed" ? { code: t.error_code, category: t.error_category, message: t.error_message, can_retry: t.can_retry } : null,
+  video_url: t.video_url || null, video_bytes: t.video_bytes || null, attempts: t.attempts || 0,
+  created_at: t.createdAt, completed_at: t.completed_at || null,
+});
+
+router.get("/video/tasks", async (req, res) => {
+  const status = str(req.query.status);
+  if (status && !["queued", "processing", "completed", "failed"].includes(status)) throw new ApiError(400, "invalid status");
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+  const counts = Object.fromEntries((await VideoTask.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }])).map((r) => [r._id, r.n]));
+  const rows = await VideoTask.find(status ? { status } : {}).sort({ createdAt: -1 }).limit(limit).lean();
+  res.json({ success: true, counts, data: rows.map(taskRow) });
+});
+
+router.post("/video/tasks/reconcile", async (req, res) => {
+  res.json({ success: true, ...(await reconcileTasks()) });
+});
+
 // ---------- API users (external platforms calling /v1 with X-API-Key) ----------
 const apiUserOut = (u) => ({
   id: u.key_id, name: u.name, key_preview: `lumo_${u.key_id}_…`, credits: u.credits, active: u.active,
@@ -247,7 +320,18 @@ const titleOf = (s) => String(s).replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => 
 router.get("/video/raw", async (req, res) => {
   const category = str(req.query.category);
   if (category && !/^[a-z0-9_]{1,40}$/.test(category)) throw new ApiError(400, "invalid category");
-  res.json(await getJson(category ? `/v1/categories/${category}/templates` : "/v1/categories"));
+  res.json(await getJson(category ? `/v1/categories/${category}/templates` : "/v1/categories?section=main"));
+});
+
+// Step 2: Mytrend main categories only (private / 18+ never imported). Categories only: no templates.
+router.get("/video/categories/preview", async (req, res) => {
+  res.json({ success: true, ...(await previewMainCategories()) });
+});
+
+router.post("/video/categories/import", async (req, res) => {
+  const ids = req.body?.ids;
+  if (ids !== undefined && (!Array.isArray(ids) || ids.some((i) => typeof i !== "string"))) throw new ApiError(400, "ids must be an array of category ids");
+  res.json({ success: true, ...(await importMainCategories({ ids })) });
 });
 
 router.post("/video/import", async (req, res) => {

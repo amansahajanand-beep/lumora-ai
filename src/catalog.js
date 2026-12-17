@@ -34,6 +34,8 @@ export const tplOut = (t) => ({
   options: t.options || {}, cost_coins: t.cost_coins, preview_url: t.preview_url || "",
   gender: t.gender || "all", min_people: t.min_people ?? 1, aspect_ratio: t.aspect_ratio || "9:16",
   order: t.order ?? 0, active: t.active !== false,
+  // Mytrend video details (video templates only, so AILab responses are unchanged)
+  ...(t.feature === "video_api" ? { duration_s: t.duration_s ?? null, width: t.width ?? null, height: t.height ?? null, slot_labels: t.slot_labels || [] } : {}),
 });
 
 const sortFn = (a, b) => (a.order - b.order) || String(a.name).localeCompare(b.name);

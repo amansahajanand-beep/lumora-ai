@@ -76,6 +76,7 @@ A template:
 - `type` is `"video"` for templates that return a video and `"image"` for all others. `feature` is the effect behind it.
 - `fields` are the extra form fields the app must send (the ones the template does not fix itself).
 - `num_inputs` is the number of photos to collect (currently always 1).
+- Video templates also carry `duration_s`, `width`, `height` (seconds and pixels of the finished video, `null` if unknown) and `slot_labels` (names of the photo slots, e.g. `["Person on the left", "Person on the right"]`, `[]` for one-person templates). Image templates do not have these keys. Video `preview_url`s are https (our own copy); show them in a video player, not an image view.
 
 ## Generate
 
@@ -100,9 +101,9 @@ Extra fields by feature:
 | `face_filter` | `resource_type` 10001–10078 (the filter; usually preset), `strength` 0–1 (optional, default 0.8) |
 | `square_face` | none |
 | `image_extender` | `top`, `bottom`, `left`, `right` 0–1 (optional, default 0.1), `custom_prompt` (optional, English, 100 words max) |
-| `video_api` | none (the remote category and template are fixed by the template) |
+| `video_api` | consent and photos, see [Video generation](#video-generation-mytrend-templates) |
 
-The request stays open until the result is ready: seconds for images, **up to 10 minutes for video**. Set the app's HTTP timeout accordingly (at least 11 minutes for video templates).
+Image templates: the request stays open until the result is ready (seconds). **Video templates work differently**: the request returns at once with a `task_id` and you poll for the result, see [Video generation](#video-generation-mytrend-templates).
 
 Success for an image template:
 
@@ -110,22 +111,73 @@ Success for an image template:
 { "success": true, "image": "https://…/result.png", "tokens": 40 }
 ```
 
-Success for a video template:
-
-```json
-{ "success": true, "video": "https://…/result.mp4", "tokens": 30 }
-```
-
-Result files are kept for about 24 hours: download or save them in the app.
+Image results are kept for about 24 hours: download or save them in the app. Generated **videos are kept permanently** on our storage.
 
 ```bash
 # image
 curl -X POST https://lumoraai.triviawealth.com/api/image/templates/ai_future_you/generate \
   -F device_id=abc-123 -F image=@photo.jpg -F age=70
-# video (can take minutes)
-curl -m 900 -X POST https://lumoraai.triviawealth.com/api/video/templates/dance_t1/generate \
-  -F device_id=abc-123 -F image=@photo.jpg
+# video: starts a background task (see Video generation)
+curl -X POST https://lumoraai.triviawealth.com/api/video/templates/dance_dance_1/generate \
+  -F device_id=abc-123 -F image=@photo.jpg -F age_confirmed=true -F rights_confirmed=true
 ```
+
+## Video generation (Mytrend templates)
+
+Video templates (`type: "video"`) are made by the Mytrend video service and run as **background tasks**. The app never talks to Mytrend and never sees its key or links.
+
+### 1. Ask for consent, then start
+
+Before sending a photo the app must have confirmed with the user, **for every person in the photo**, that the person is **18 or older** and **agrees to this video**. Send `true` only after a real confirmation; anything else is refused with `422`.
+
+`POST /api/video/templates/{id}/generate` (`multipart/form-data`):
+
+| Part | Required | Meaning |
+|---|---|---|
+| `device_id` | yes | the registered device |
+| `image` | yes | photo 1: JPEG or PNG, up to 10 MB, 256–4096 px per side, one clear front-facing face |
+| `age_confirmed` | yes | `true`: the person is 18 or older |
+| `rights_confirmed` | yes | `true`: the person agrees to this video |
+| `image_2`, `age_confirmed_2`, `rights_confirmed_2` | two-person templates only | photo 2 and its confirmations. Two-person templates have `min_people: 2`; the `tagline` says who is photo 1 and photo 2. The two photos must differ |
+| `request_id` | recommended | 8–64 characters (`A-Z a-z 0-9 _ -`), new for every tap. Sending the same `request_id` again returns the same task and **never charges twice** |
+| `wait` | no | `true` = old behaviour: hold the request until the video is ready (up to 10 minutes) and answer `{ success, video }` |
+
+Answer `202` (or `200` with `"created": false` when the same `request_id` was used before):
+
+```json
+{ "success": true, "task_id": "0b9e…", "status": "processing", "progress": 0, "message": "Queued",
+  "created": true, "cost": 20, "tokens": 30, "poll_url": "/api/video/tasks/0b9e…?device_id=abc-123" }
+```
+
+The coins are charged when the task starts and **refunded automatically** if it fails.
+
+### 2. Poll for the result
+
+`GET /api/video/tasks/{task_id}?device_id=abc-123` every **3–5 seconds**. Only the device that started a task can see it (`404 TASK_NOT_FOUND` otherwise). `GET /api/video/tasks?device_id=abc-123` lists the device's latest 20 tasks.
+
+| `status` | You get |
+|---|---|
+| `queued`, `processing` | `progress` (0–100) and a `message` to show as it is |
+| `completed` | `video`: the permanent URL of the finished video (keep using it; no need to copy it) |
+| `failed` | `error: { code, category, message, can_retry }` and `refunded: true`. `category` `photo` = ask the user for another photo; `service` / `storage` / `timeout` = offer "try again later". To retry, start a new generation with a new `request_id` |
+
+A video usually takes one to a few minutes. At most **2 videos per device** can run at once (`429 TOO_MANY_JOBS`).
+
+### Video errors
+
+Same body as the other generate errors (`{ "success": false, "error": "…", "code": "…" }`).
+
+| HTTP | code | meaning |
+|---|---|---|
+| 400 | `IMAGE_REQUIRED`, `DEVICE_ID_*`, `VALIDATION_ERROR` | missing or invalid input |
+| 402 | `INSUFFICIENT_TOKENS` | not enough coins (`tokens`, `required` in the body) |
+| 404 | `TEMPLATE_NOT_FOUND`, `TEMPLATE_UNAVAILABLE`, `TASK_NOT_FOUND` | unknown / inactive template, template no longer offered, unknown task |
+| 415 / 422 | `UNSUPPORTED_IMAGE`, `PHOTO_INVALID`, `SAME_PHOTO` | not JPEG/PNG, wrong size, or the two photos are identical |
+| 422 | `AGE_NOT_CONFIRMED`, `CONSENT_NOT_CONFIRMED` | the confirmations are missing. Nothing is charged |
+| 429 | `TOO_MANY_JOBS` | 2 videos are already running for this device |
+| 502 / 503 | `SERVICE_UNAVAILABLE`, `VIDEO_NOT_CONFIGURED` | the video service is unavailable. Coins are refunded or never charged |
+
+Photos are never stored: they are sent to the video service and the temporary file is deleted at once.
 
 ## Errors
 
@@ -150,7 +202,7 @@ Generate/token (POST) errors: `{ "success": false, "error": "message", "code": "
 Everything is managed in the dashboard at `https://lumoraai.triviawealth.com/admin/` (login with the admin password). Changes are live immediately; no redeploy.
 
 - **Categories / Templates:** create, edit, hide (`Active` off), delete. Each template picks a feature, a price in coins, and a preview image (uploaded to DigitalOcean Spaces, or paste a URL).
-- **Video templates:** choose the feature "Video API (external)" and set the remote category/template ids, or click **Import from video platform** to create them all. **View video API JSON** shows the video platform's raw response.
+- **Video templates (Mytrend):** the **Mytrend** tab tests the connection, checks/applies template changes (sync) and lists video tasks (status, consent, coins, refunds). The **Categories** and **Templates** tabs have a Mytrend panel to preview and import main categories and templates. Imported templates start **inactive**: switch them on when ready. **View video API JSON** shows the raw response.
 - **API users:** create keys for companies that call the partner API ([API_V1.md](API_V1.md)).
 - **Coins:** find an app device by `device_id`, see its balance, add or remove coins with a reason. Every change is saved in a history (time, amount, balance before → after, reason, admin name). The balance can never go below 0.
 

@@ -17,7 +17,7 @@ export function createApp() {
   const app = express();
   app.set("trust proxy", 1); // behind nginx: use X-Forwarded-For for req.ip
   app.disable("x-powered-by");
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" }, contentSecurityPolicy: { directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), "img-src": ["'self'", "data:", "https:"] } } }));
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" }, contentSecurityPolicy: { directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), "img-src": ["'self'", "data:", "https:"], "media-src": ["'self'", "https:", "blob:", ...(config.video.origin ? [config.video.origin] : [])] } } }));
   app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(","), methods: ["GET", "POST", "PUT", "DELETE"] }));
   app.use(compression());
   app.use(express.json());
