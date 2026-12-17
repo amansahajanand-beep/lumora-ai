@@ -99,14 +99,21 @@ function shell(content) {
 
 // ---------- templates ----------
 let editing = null; // null | {} (new) | template (edit)
+let tplCat = localStorage.getItem("admin_tpl_cat") || ""; // category filter; also the default for "+ New template"
+const setTplCat = (v) => { tplCat = v; localStorage.setItem("admin_tpl_cat", v); };
 
 function templatesView() {
   if (editing) return templateForm();
   const catName = (id) => categories.find((c) => c.id === id)?.name || id;
   const feat = (id) => features.find((f) => f.id === id)?.name || id;
+  if (tplCat && !categories.some((c) => c.id === tplCat)) setTplCat("");
+  const shown = tplCat ? templates.filter((t) => t.category === tplCat) : templates;
   return [
     mytrendTemplatesPanel(),
-    h("div", { class: "row" }, h("h2", {}, `Templates (${templates.length})`),
+    h("div", { class: "row" }, h("h2", {}, `Templates (${shown.length})`),
+      h("label", {}, "Category ", h("select", { onchange: (e) => { setTplCat(e.target.value); render(); } },
+        h("option", { value: "" }, "All categories"),
+        ...categories.map((c) => h("option", { value: c.id, selected: c.id === tplCat }, c.name)))), " ",
       h("button", { onclick: async () => {
         const c = prompt("Video platform category id (empty = list of categories):", "");
         if (c === null) return;
@@ -114,11 +121,11 @@ function templatesView() {
         catch (e) { rawJson = ""; say(e.message, false); }
         render();
       } }, "View video API JSON"), " ",
-      h("button", { class: "primary", onclick: () => { editing = { isNew: true, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
+      h("button", { class: "primary", onclick: () => { editing = { isNew: true, category: tplCat || categories[0]?.id, options: {}, active: true, cost_coins: 10, gender: "all", aspect_ratio: "9:16", min_people: 1 }; notice = null; render(); } }, "+ New template")),
     rawJson && h("pre", { style: "background:#111;color:#c6f432;padding:12px;border-radius:8px;overflow:auto;max-height:420px;user-select:all" }, rawJson),
     h("table", {},
       h("thead", {}, h("tr", {}, ...["", "Name", "Category", "Engine", "Photos / video", "Preset", "Coins", "Active", ""].map((t) => h("th", {}, t)))),
-      h("tbody", {}, templates.map((t) => h("tr", { class: t.active ? "" : "off" },
+      h("tbody", {}, shown.map((t) => h("tr", { class: t.active ? "" : "off" },
         h("td", {}, t.preview_url ? previewEl(t) : h("span", { class: "hint" }, "no image")),
         h("td", {}, h("b", {}, t.name), h("div", { class: "hint" }, t.id + (t.tagline ? " · " + t.tagline : ""))),
         h("td", {}, catName(t.category)), h("td", {}, feat(t.feature)),
@@ -204,6 +211,7 @@ function templateForm() {
       order: f.order.value, active: active.checked, preview_url: previewUrl.value,
       options: Object.fromEntries(Object.entries(preset).map(([k, el]) => [k, el.value])),
     };
+    if (t.isNew) setTplCat(body.category); // next "+ New template" starts in this category
     if (t.isNew) await api("POST", "/templates", body); else await api("PUT", "/templates/" + t.id, body);
     if (file.files[0]) { const fd = new FormData(); fd.append("image", file.files[0]); await api("POST", `/templates/${t.isNew ? body.id : t.id}/preview`, fd); }
     editing = null;
