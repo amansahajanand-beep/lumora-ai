@@ -189,6 +189,8 @@ function mytrendTemplatesPanel() {
         h("td", {}, h("span", { class: "tag" }, i.status === "category_missing" ? "import its category first" : i.status)))))));
 }
 
+const slugify = (v) => String(v || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+
 function templateForm() {
   const t = editing;
   const f = {}; // inputs by name
@@ -213,7 +215,7 @@ function templateForm() {
 
   const save = () => run(async () => {
     const body = {
-      id: f.id?.value, name: f.name.value, tagline: f.tagline.value, category: f.category.value, feature: f.feature.value,
+      id: f.id ? slugify(f.id.value) : undefined, name: f.name.value, tagline: f.tagline.value, category: f.category.value, feature: f.feature.value,
       cost_coins: f.cost_coins.value, gender: f.gender.value, aspect_ratio: f.aspect_ratio.value, min_people: f.min_people.value,
       order: f.order.value, active: active.checked, preview_url: previewUrl.value,
       options: Object.fromEntries(Object.entries(preset).map(([k, el]) => [k, el.value])),
@@ -232,8 +234,8 @@ function templateForm() {
       h("div", { class: "drawer-head" }, h("h2", {}, t.isNew ? "New template" : "Edit " + t.name), h("button", { onclick: close }, "✕")),
       h("div", { class: "drawer-body" },
         sec("Basic",
-          t.isNew ? input("id", "ID (a-z, 0-9, _ — cannot change later)", { placeholder: "old_you" }) : h("label", {}, "ID", h("input", { value: t.id, disabled: true })),
-          input("name", "Name", { placeholder: "Old You" }), input("tagline", "Tagline", { placeholder: "See yourself at 70" }),
+          t.isNew ? input("id", "ID (auto from the name; a-z, 0-9, _ — cannot change later)", { placeholder: "old_you", oninput: () => { f.id.dataset.manual = "1"; } }) : h("label", {}, "ID", h("input", { value: t.id, disabled: true })),
+          input("name", "Name", { placeholder: "Old You", oninput: () => { if (t.isNew && f.id && !f.id.dataset.manual) f.id.value = slugify(f.name.value); } }), input("tagline", "Tagline", { placeholder: "See yourself at 70" }),
           h("label", {}, "Category", catSel)),
         sec("Engine & settings",
           h("label", { class: "wide" }, "Engine", featSel, h("span", { class: "hint" }, feature?.description || "")),
