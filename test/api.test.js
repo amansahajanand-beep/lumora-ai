@@ -306,7 +306,8 @@ test("admin: create a preset template, upload preview, use it from the app, dele
   const auth = { Authorization: `Bearer ${body.token}` };
 
   const feats = await request(app).get("/admin/api/features").set(auth).expect(200);
-  assert.equal(feats.body.data.length, 11);
+  assert.equal(feats.body.data.length, 12);
+  assert.ok(feats.body.data.some((f) => f.id === "ai_hairstyle"));
   assert.equal(feats.body.data.find((f) => f.id === "ai_face_swap").name, "AI Face Swap");
   assert.equal(feats.body.data.find((f) => f.id === "ai_face_swap").num_inputs, 2);
 

@@ -17,6 +17,9 @@ const CARTOON_TYPES = ["jpcartoon","anime","retro_anime_90s","shoujo_manga","bla
 const ANIME_EFFECTS = ["3d_fairytale","ancient_chinese","anime_genz","apocalyptic_comic","clay_cartoon","colored_pencil","colorful_cartoon","cyberpunk_anime","dark_fantasy","dunhuang_comic","elegant_chinese","elf_fantasy","epic_battle_comic","fairy_tale_princess","fashion_illustration","fantasy_anime","felt_cartoon","fresh_illustration","future_technology","gongbi_comic","graffiti_comic","idol_anime","ink_comic","ink_line_art","korean_webtoon","low_poly_cartoon","magical_girl","mecha_anime","noir_comic","oil_paint_comic","paper_cut_cartoon","paper_cut_comic","pastel_comic","pixel_art","pop_art","retro_anime_90s","retro_comic","romantic_webtoon","rubber_hose","seinen_manga","shojo_manga","shonen_manga","space_opera","sports_manga","steampunk_comic","sticker_cartoon","storybook","superhero_comic","vampire_comic","watercolor_anime","wuxia_comic","xianxia_anime","zombie_comic"];
 const PAINTING_OPTIONS = ["cartoon","pencil","color_pencil","warm","wave","lavender","mononoke","scream","gothic"];
 
+const HAIR_STYLES = ["BuzzCut","UnderCut","Pompadour","SlickBack","CurlyShag","WavyShag","FauxHawk","Spiky","CombOver","HighTightFade","ManBun","Afro","LowFade","UndercutLongHair","TwoBlockHaircut","TexturedFringe","BluntBowlCut","LongWavyCurtainBangs","MessyTousled","MediumLengthWavy","CornrowBraids","LongHairTiedUp","Middle-parted","ShortPixieWithShavedSides","ShortNeatBob","DoubleBun","Updo","Spiked","bowlCut","Chignon","PixieCut","SlickedBack","LongCurly","CurlyBob","StackedCurlsInShortBob","SidePartCombOverHairstyleWithHighFade","WavyFrenchBobVibesfrom1920","BobCut","ShortTwintails","ShortCurlyPixie","LongStraight","LongWavy","FishtailBraid","TwinBraids","Ponytail","Dreadlocks","Cornrows","ShoulderLengthHair","LooseCurlyAfro","LongTwintails","LongHimeCut","BoxBraids"];
+const HAIR_COLORS = ["blonde","platinumBlonde","brown","lightBrown","blue","lightBlue","purple","lightPurple","pink","black","white","grey","silver","red","orange","green","gradient","multicolored","darkBlue","burgundy","darkGreen"];
+
 const required = (value, message) => {
   if (value === undefined) throw new ApiError(400, message);
   return value;
@@ -221,6 +224,25 @@ export const FEATURES = [
       { field: "image_template", upstream: "image_template", required: true, ...photo(5) },
     ],
     options: () => ({}),
+  },
+  {
+    // AILab "Hairstyle Changer Pro" (v2.0.0): try a hairstyle (and colour) on a portrait. Async (task_id), results in data.images[].
+    id: "ai_hairstyle",
+    name: "Hairstyle Changer Pro",
+    description: "Changes the hairstyle and optionally the hair colour of a portrait (async). Preset the style in the template (one template per style), or leave empty so the app sends hair_style.",
+    params: [
+      { name: "hair_style", label: "Hairstyle", type: "select", options: HAIR_STYLES, hint: "required, e.g. BuzzCut, PixieCut, LongWavy" },
+      { name: "color", label: "Hair colour", type: "select", options: HAIR_COLORS, hint: "empty = keep the original colour" },
+    ],
+    providerPath: "/api/portrait/effects/hairstyle-editor-pro",
+    // AILab: <= 3 MB, JPEG/JPG/PNG, 200..1999 px, face >= 20% of the image, facing front (<= 45 degrees).
+    files: [{ field: "image", upstream: "image", required: true, ...photo(3) }],
+    options: (body) => ({
+      task_type: "async",
+      auto: 1,
+      hair_style: required(oneOf(body.hair_style, "hair_style", HAIR_STYLES, undefined), "hair_style is required"),
+      color: oneOf(body.color, "color", HAIR_COLORS, undefined),
+    }),
   },
   {
     // External video API (photo + category in, video out). Uses VIDEO_API_BASE_URL / VIDEO_API_KEY.
