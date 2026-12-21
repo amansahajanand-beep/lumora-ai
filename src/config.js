@@ -47,6 +47,9 @@ export const config = {
     get retryMs() { return int(process.env.VIDEO_RETRY_MS, 1000) || 1000; },
     // A generation that Mytrend does not finish in this time is failed and refunded.
     get maxWaitMs() { return int(process.env.VIDEO_MAX_WAIT_MS, 10 * 60 * 1000); },
+    // Never imported even if the API lists them (test / junk entries). Comma-separated, case-insensitive; set to empty to allow everything.
+    get excludeCategories() { return String(process.env.VIDEO_EXCLUDE_CATEGORIES ?? "uncategorized").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean); },
+    get excludeTemplates() { return String(process.env.VIDEO_EXCLUDE_TEMPLATES ?? "ugtuhgyu").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean); },
     // Mytrend serves previews over plain http, which browsers and apps refuse on https pages.
     // When on (default), the import/sync copies each preview video to our own storage (https). Set VIDEO_COPY_PREVIEWS=0 to keep the Mytrend links.
     get copyPreviews() { return !/^(0|false|no|off)$/i.test(String(process.env.VIDEO_COPY_PREVIEWS ?? "1").trim()); },

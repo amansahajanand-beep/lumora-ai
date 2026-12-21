@@ -101,6 +101,8 @@ before(async () => {
         if (mytrendMode === "empty") return res.end(JSON.stringify({ categories: [] }));
         if (mytrendMode === "dance") return res.end(JSON.stringify({ categories: [{ id: "dance", count: 2 }] })); // the old single-category fake
         if (mytrendMode === "malformed") return res.end(JSON.stringify({ unexpected: true }));
+        // a key with a WIDE scope that still gets junk and 18+ entries in its main list (worst case): helloween is a normal main category
+        if (mytrendMode === "wide") return res.end(JSON.stringify({ categories: ["dance", "festival", "general", "helloween", "sports", "uncategorized", "romance_kissing"].map((id) => ({ id, count: 1 })) }));
         if (mytrendMode === "extra") return res.end(JSON.stringify({ categories: [{ id: "dance", count: 5 }, { id: "new_season", name: "New Season", count: 3 }, { id: "Spring Fun", count: 1 }, { id: "spring_fun", count: 1 }, { id: "adult_only", count: 1 }, { id: "flagged_cat", private: true, count: 1 }, { id: "section_cat", section: "private", count: 1 }, { id: "age_cat", min_age: 18, count: 1 }, { id: "romance_kissing", count: 1 }, { id: "x", count: 1 }] }));
         const ids = ["action", "adventure", "birthday", "dance", "festival", "general", "helloween", "sports", "trending", ...(mytrendMode === "private" ? ["romance_kissing"] : [])];
         return res.end(JSON.stringify({ categories: (mytrendMode === "partial" ? ids.slice(0, 3) : ids).map((id) => ({ id, count: 1 })) }));
@@ -126,6 +128,13 @@ before(async () => {
           sports: [{ id: "boxer", title: "BOXER", faces: 2, type: "duo", category: "sports", duration_s: 10, width: 1080, height: 1920, preview_url: `${fakeUrl}/v1/templates/boxer/preview`, section: "main", slot_labels: ["Person on the left", "Person on the right"] }],
           festival: mytrendTplMode === "fail_festival" ? [solo("fest_1", "Fest", "festival")] : [],
         };
+        if (mytrendTplMode === "wide") {
+          fixture.helloween = [solo("helloween", "Helloween", "helloween"), solo("helloween_world", "Helloween_world", "helloween")];
+          fixture.general = [solo("btrbgbf", "btrbgbf", "general"), solo("ugtuhgyu", "ugtuhgyu", "general")];
+          fixture.uncategorized = [solo("ugtuhgyu", "ugtuhgyu", "uncategorized")];
+          fixture.romance_kissing = [{ id: "rk_love", title: "LOVE", faces: 2, type: "duo", category: "romance_kissing", duration_s: 8, width: 720, height: 1280, preview_url: `${fakeUrl}/v1/templates/rk_love/preview`, slot_labels: ["A", "B"] }];
+          fixture.festival = [solo("new_year", "New_Year", "festival")];
+        }
         const list = [...(fixture[cat] || [])];
         if (mytrendTplMode === "fixture_private" && cat === "dance") {
           list.push(solo("secret_clip", "Secret", "dance", { section: "private" }), solo("adult_dance", "Adult", "dance"), solo("flag_t", "Flag", "dance", { private: true }),
@@ -1156,7 +1165,7 @@ test("mytrend categories: the admin page has the Mytrend section and no key", as
 // ---- Step 3: Mytrend video templates -> Admin Panel templates ----
 
 const TemplateModel = async () => (await import("../src/models/Template.js")).default;
-const TPL_SLUGS = ["action_street_fight", "action_rider", "birthday_birthday_18", "dance_dance_1", "dance_dance_2", "sports_boxer", "festival_fest_1", "dance_secret_clip", "dance_adult_dance", "dance_flag_t", "dance_age_t", "dance_romance_kissing", "dance_other_cat_t"];
+const TPL_SLUGS = ["helloween_helloween", "helloween_helloween_world", "general_btrbgbf", "general_ugtuhgyu", "uncategorized_ugtuhgyu", "romance_kissing_rk_love", "festival_new_year", "action_street_fight", "action_rider", "birthday_birthday_18", "dance_dance_1", "dance_dance_2", "sports_boxer", "festival_fest_1", "dance_secret_clip", "dance_adult_dance", "dance_flag_t", "dance_age_t", "dance_romance_kissing", "dance_other_cat_t"];
 
 /** Makes the local categories exist; returns a function that removes the ones it created. */
 async function withLocalCategories(slugs) {
@@ -2111,4 +2120,106 @@ test("gap fix: the admin preview player only fetches Mytrend preview links, for 
     assert.match(js, /\/admin\/api\/video\/preview\?url=/);
     assert.ok(!/mtk_[A-Za-z0-9]{8}_/.test(js));
   } finally { previewMode = "off"; }
+});
+
+
+// ======================= Category sync: helloween, uncategorized and 18+ =======================
+
+const WIDE_CATS = ["dance", "festival", "general", "helloween", "sports"];
+const wideScenario = (fn) => tplScenario("wide", WIDE_CATS, async (Template) => { mytrendMode = "wide"; return fn(Template); });
+
+test("category sync: helloween is a normal main category and is imported; uncategorized and 18+ entries never are; only section=main is read", async () => {
+  await wideScenario(async (Template) => {
+    const auth = await adminAuth();
+    mytrendCalls.length = 0;
+    const pv = await request(app).get("/admin/api/video/categories/preview").set(auth).expect(200);
+    assert.deepEqual(pv.body.items.map((i) => i.id).sort(), ["dance", "festival", "general", "helloween", "sports"], "helloween is listed");
+    assert.deepEqual(pv.body.excluded_private.sort(), ["romance_kissing", "uncategorized"], "18+ and the uncategorized test entry are held back");
+    assert.equal(pv.body.items.find((i) => i.id === "helloween").status, "exists", "helloween already has its local category, so templates can be mapped to it");
+    assert.ok(mytrendMainOnly(), "only /v1/categories?section=main is ever requested (never the private section)");
+    const Category = (await import("../src/models/Category.js")).default;
+    const held = { slug: { $in: ["romance_kissing", "uncategorized"] } };
+    const heldBefore = await Category.countDocuments(held);
+    const imp = await request(app).post("/admin/api/video/categories/import").set(auth).send({}).expect(200);
+    assert.ok(!imp.body.created.some((c) => held.slug.$in.includes(c.slug)));
+    assert.equal(await Category.countDocuments(held), heldBefore, "no 18+ or uncategorized category was created");
+    // asking for an 18+ / excluded id by name does not get it in either
+    const named = await request(app).post("/admin/api/video/categories/import").set(auth).send({ ids: ["romance_kissing", "uncategorized"] }).expect(200);
+    assert.deepEqual(named.body.created, []);
+    assert.deepEqual(named.body.not_found.sort(), ["romance_kissing", "uncategorized"]);
+  });
+});
+
+test("category sync: templates of helloween are fetched and mapped; ugtuhgyu, romance_kissing and uncategorized templates are never imported or activated", async () => {
+  await wideScenario(async (Template) => {
+    const auth = await adminAuth();
+    await Template.deleteMany({ slug: { $in: ["uncategorized_ugtuhgyu", "general_ugtuhgyu", "romance_kissing_rk_love"] } });
+    const pv = await request(app).get("/admin/api/video/templates/preview").set(auth).expect(200);
+    const ids = pv.body.items.map((i) => `${i.category}/${i.id}`).sort();
+    assert.ok(ids.includes("helloween/helloween") && ids.includes("helloween/helloween_world") && ids.includes("festival/new_year") && ids.includes("general/btrbgbf") && ids.includes("dance/dance_1"));
+    assert.ok(!ids.some((i) => /ugtuhgyu|rk_|uncategorized|romance/.test(i)), "no test, uncategorized or 18+ template is listed");
+    assert.ok(pv.body.excluded_private.includes("ugtuhgyu"), "the test template is reported as held back");
+    assert.ok(mytrendTplCalls.every((c) => !/romance_kissing|uncategorized/.test(c.url)), "their template lists are not even requested");
+    // import with activate=true: helloween comes in active, nothing else is created
+    const r = await request(app).post("/admin/api/video/templates/import").set(auth).send({ activate: true }).expect(200);
+    assert.ok(r.body.created.some((c) => c.slug === "helloween_helloween" && c.category === "helloween" && c.active === true));
+    assert.equal(await Template.countDocuments({ slug: { $in: ["uncategorized_ugtuhgyu", "general_ugtuhgyu", "romance_kissing_rk_love"] } }), 0);
+    const h = await Template.findOne({ slug: "helloween_helloween" }).lean();
+    assert.deepEqual([h.category, h.feature, h.options, h.min_people], ["helloween", "video_api", { category: "helloween", template: "helloween" }, 1]);
+    // the exclusion list is a setting: emptying it lets the entry through, so nothing is silently hardcoded
+    await withEnv({ VIDEO_EXCLUDE_TEMPLATES: "" }, async () => {
+      const again = await request(app).get("/admin/api/video/templates/preview?category=general").set(auth).expect(200);
+      assert.ok(again.body.items.some((i) => i.id === "ugtuhgyu"));
+    });
+    // even a direct call for a private category does not reach Mytrend
+    const { fetchCategoryTemplates } = await import("../src/video/client.js");
+    const calls = mytrendTplCalls.length;
+    assert.deepEqual((await fetchCategoryTemplates("romance_kissing")).templates, []);
+    assert.deepEqual((await fetchCategoryTemplates("uncategorized")).templates, []);
+    assert.equal(mytrendTplCalls.length, calls);
+  });
+});
+
+test("category sync: with a wide key, existing helloween templates get their https preview, 18+ ones stay untouched", async () => {
+  await withEnv(copyOnEnv, async () => {
+    previewMode = "mp4";
+    try {
+      await wideScenario(async (Template) => {
+        const auth = await adminAuth();
+        const mk = (slug, category, template, preview_url) => ({ slug, name: slug, category, feature: "video_api", cost_coins: 20, active: true, preview_url, options: { category, template } });
+        const slugs = ["helloween_helloween", "helloween_helloween_world", "romance_kissing_rk_love", "festival_new_year"];
+        await Template.deleteMany({ slug: { $in: slugs } });
+        await Template.create([mk(slugs[0], "helloween", "helloween", ""), mk(slugs[1], "helloween", "helloween_world", ""), mk(slugs[2], "romance_kissing", "rk_love", `${fakeUrl}/v1/templates/rk_love/preview`), mk(slugs[3], "festival", "new_year", "")]);
+        previewCalls.length = 0;
+        const dry = await request(app).post("/admin/api/video/templates/sync").set(auth).send({}).expect(200);
+        const st = Object.fromEntries(dry.body.previews.map((p) => [p.slug, p.status]));
+        assert.deepEqual([st.helloween_helloween, st.helloween_helloween_world, st.festival_new_year], ["will_copy", "will_copy", "will_copy"]);
+        assert.equal(st.romance_kissing_rk_love, "not_on_mytrend");
+        await request(app).post("/admin/api/video/templates/sync").set(auth).send({ apply: true }).expect(200);
+        const after = Object.fromEntries((await Template.find({ slug: { $in: slugs } }).lean()).map((t) => [t.slug, t]));
+        assert.match(after.helloween_helloween.preview_url, /^\/videos\/previews\/helloween_helloween-\d+\.mp4$/);
+        assert.match(after.helloween_helloween_world.preview_url, /^\/videos\/previews\/helloween_helloween_world-\d+\.mp4$/);
+        assert.equal(after.romance_kissing_rk_love.preview_url, `${fakeUrl}/v1/templates/rk_love/preview`, "an 18+ template is left exactly as it was");
+        assert.ok(slugs.every((s) => after[s].active === true), "nothing is switched off or deleted");
+        assert.ok(!previewCalls.some((c) => c.id === "rk_love"), "the 18+ preview is never downloaded");
+      });
+    } finally {
+      previewMode = "off";
+      fs.rmSync(PREVIEW_DIR, { recursive: true, force: true });
+      await (await TemplateModel()).deleteMany({ slug: { $in: ["helloween_helloween", "helloween_helloween_world", "romance_kissing_rk_love", "festival_new_year"] } });
+    }
+  });
+});
+
+test("category sync: the connection test warns when an 18+ category is visible and names helloween when it is missing", async () => {
+  mytrendMode = "wide";
+  try {
+    const auth = await adminAuth();
+    const wide = (await request(app).get("/admin/api/video/test").set(auth).expect(200)).body;
+    assert.equal(wide.private_scope_warning, true);
+    assert.ok(!wide.expected_missing.includes("helloween"));
+    mytrendMode = "ok";
+    const narrow = (await request(app).get("/admin/api/video/test").set(auth).expect(200)).body;
+    assert.equal(narrow.private_scope_warning, false);
+  } finally { mytrendMode = "ok"; }
 });

@@ -59,8 +59,12 @@ export async function getJson(path) {
 }
 
 // Categories that must never be imported even if a key can see them (18+ / private content).
-const PRIVATE_ID = /(^|[_-])(adult|nsfw|xxx|erotic|private|18|18plus)([_-]|$)|^romance_kissing$/i;
+const PRIVATE_ID = /(^|[_-])(adult|nsfw|xxx|erotic|private|18|18plus)([_-]|$)|^romance_kissing([_-]|$)/i;
 const isFalse = (v) => v === false || v === 0 || /^(false|0|no)$/i.test(String(v ?? ""));
+
+/** Categories / templates the admin keeps out on purpose (VIDEO_EXCLUDE_CATEGORIES / VIDEO_EXCLUDE_TEMPLATES, default "uncategorized" / "ugtuhgyu"). */
+export const isExcludedCategory = (id) => config.video.excludeCategories.includes(String(id ?? "").trim().toLowerCase());
+export const isExcludedTemplate = (id) => config.video.excludeTemplates.includes(String(id ?? "").trim().toLowerCase());
 
 /** True when a remote category entry looks private / adult / 18+ (id pattern or an explicit flag). */
 export function isPrivateCategory(entry) {
@@ -111,7 +115,7 @@ export function normalizeTemplates(body, category) {
     const id = String(t.id ?? t.template_id ?? t.slug ?? "").trim();
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    if (isPrivateTemplate(t)) { excluded.push(id); continue; }
+    if (isPrivateTemplate(t) || isExcludedTemplate(id)) { excluded.push(id); continue; }
     if (t.category && String(t.category) !== category) { mismatched.push(id); continue; }
     const faces = Number(t.faces) === 2 || String(t.type).toLowerCase() === "duo" ? 2 : 1;
     const preview = String(t.preview_url ?? t.preview ?? "").trim();
@@ -132,6 +136,8 @@ export function normalizeTemplates(body, category) {
 
 /** Templates of one MAIN category. The category must come from fetchMainCategories(). */
 export async function fetchCategoryTemplates(category) {
+  // Defence in depth: a private / 18+ or excluded category is never even requested, whoever calls this.
+  if (isPrivateCategory({ id: category }) || isExcludedCategory(category)) return { templates: [], excluded: [], mismatched: [] };
   return normalizeTemplates(await getJson(`/v1/categories/${encodeURIComponent(category)}/templates`), category);
 }
 
@@ -150,7 +156,7 @@ export function normalizeMainCategories(body) {
     const id = String((c && typeof c === "object" ? c.id ?? c.slug ?? c.category : c) ?? "").trim();
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    if (isPrivateCategory(c)) { excluded.push(id); continue; }
+    if (isPrivateCategory(c) || isExcludedCategory(id)) { excluded.push(id); continue; }
     const count = Number(c?.count);
     categories.push({ id, name: typeof c?.name === "string" ? c.name.trim() : "", count: Number.isFinite(count) ? count : null });
   }
@@ -218,7 +224,7 @@ export async function testConnection() {
       categories: ids,
       expected_missing: EXPECTED_MAIN_CATEGORIES.filter((id) => !ids.includes(id)),
       unexpected: ids.filter((id) => !EXPECTED_MAIN_CATEGORIES.includes(id)),
-      private_scope_warning: ids.some((id) => PRIVATE_CATEGORIES.includes(id)),
+      private_scope_warning: ids.some((id) => PRIVATE_CATEGORIES.includes(id) || isPrivateCategory({ id })),
     };
   } catch (error) {
     const status = error.response?.status ?? null;
