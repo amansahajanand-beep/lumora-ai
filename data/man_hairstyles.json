@@ -1,0 +1,250 @@
+{
+  "category": "Man",
+  "hairstyles": [
+    {
+      "name": "Wavy Medium Fringe",
+      "hair_style": "male_hairstyle_0006",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Wavy%20Medium%20Fringe(male_hairstyle_0006).jpg"
+    },
+    {
+      "name": "WavyMiddlePart",
+      "hair_style": "WavyMiddlePart",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/WavyMiddlePart(WavyMiddlePart).jpg"
+    },
+    {
+      "name": "WavyShag",
+      "hair_style": "WavyShag",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/WavyShag(WavyShag).jpg"
+    },
+    {
+      "name": "Wolf Crop",
+      "hair_style": "Wolf_Crop",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Wolf%20Crop(Wolf_Crop).jpg"
+    },
+    {
+      "name": "BluntBowlCut",
+      "hair_style": "BluntBowlCut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/BluntBowlCut(BluntBowlCut).jpg"
+    },
+    {
+      "name": "BuzzCut",
+      "hair_style": "BuzzCut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/BuzzCut(BuzzCut).jpg"
+    },
+    {
+      "name": "Chestnut",
+      "hair_style": "Chestnut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Chestnut(Chestnut).jpg"
+    },
+    {
+      "name": "ChoppyBangs",
+      "hair_style": "ChoppyBangs",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/ChoppyBangs(ChoppyBangs).jpg"
+    },
+    {
+      "name": "Classic Side Part",
+      "hair_style": "male_hairstyle_0005",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Classic%20Side%20Part(male_hairstyle_0005).jpg"
+    },
+    {
+      "name": "CombOver",
+      "hair_style": "CombOver",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/CombOver(CombOver).jpg"
+    },
+    {
+      "name": "Comma_Hair",
+      "hair_style": "Comma_Hair",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Comma_Hair(Comma_Hair).jpg"
+    },
+    {
+      "name": "CornrowBraids",
+      "hair_style": "CornrowBraids",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/CornrowBraids(CornrowBraids).jpg"
+    },
+    {
+      "name": "Curly High Fade",
+      "hair_style": "male_hairstyle_0014",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Curly%20High%20Fade(male_hairstyle_0014).jpg"
+    },
+    {
+      "name": "Curly Pompadour",
+      "hair_style": "male_hairstyle_0011",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Curly%20Pompadour(male_hairstyle_0011).jpg"
+    },
+    {
+      "name": "Curly Side Sweep",
+      "hair_style": "male_hairstyle_0009",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Curly%20Side%20Sweep(male_hairstyle_0009).jpg"
+    },
+    {
+      "name": "Curly Textured Quiff",
+      "hair_style": "male_hairstyle_0001",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Curly%20Textured%20Quiff(male_hairstyle_0001).jpg"
+    },
+    {
+      "name": "CurlyShag",
+      "hair_style": "CurlyShag",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/CurlyShag(CurlyShag).jpg"
+    },
+    {
+      "name": "Executive Cut",
+      "hair_style": "male_hairstyle_0037",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Executive%20Cut(male_hairstyle_0037).jpg"
+    },
+    {
+      "name": "FauxHawk",
+      "hair_style": "FauxHawk",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/FauxHawk(FauxHawk).jpg"
+    },
+    {
+      "name": "FluffyMiddlePart",
+      "hair_style": "FluffyMiddlePart",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/FluffyMiddlePart(FluffyMiddlePart).jpg"
+    },
+    {
+      "name": "FreshSide-Parted",
+      "hair_style": "FreshSide-Parted",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/FreshSide-Parted(FreshSide-Parted).jpg"
+    },
+    {
+      "name": "HighTightFade",
+      "hair_style": "HighTightFade",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/HighTightFade(HighTightFade).jpg"
+    },
+    {
+      "name": "Korean Wavy Crop",
+      "hair_style": "Korean_Wavy_Crop",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Korean%20Wavy%20Crop(Korean_Wavy_Crop).jpg"
+    },
+    {
+      "name": "Long Layered Flow",
+      "hair_style": "male_hairstyle_0012",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Long%20Layered%20Flow(male_hairstyle_0012).jpg"
+    },
+    {
+      "name": "Long Wavy Flow",
+      "hair_style": "male_hairstyle_0010",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Long%20Wavy%20Flow(male_hairstyle_0010).jpg"
+    },
+    {
+      "name": "LongHairTiedUp",
+      "hair_style": "LongHairTiedUp",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/LongHairTiedUp(LongHairTiedUp).jpg"
+    },
+    {
+      "name": "LongWavyCurtainBangs",
+      "hair_style": "LongWavyCurtainBangs",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/LongWavyCurtainBangs(LongWavyCurtainBangs).jpg"
+    },
+    {
+      "name": "LowFade",
+      "hair_style": "LowFade",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/LowFade(LowFade).jpg"
+    },
+    {
+      "name": "ManBun",
+      "hair_style": "ManBun",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/ManBun(ManBun).jpg"
+    },
+    {
+      "name": "ManGreased",
+      "hair_style": "ManGreased",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/ManGreased(ManGreased).jpg"
+    },
+    {
+      "name": "Medium Layered",
+      "hair_style": "male_hairstyle_0004",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Medium%20Layered(male_hairstyle_0004).jpg"
+    },
+    {
+      "name": "Messy Bro Flow",
+      "hair_style": "male_hairstyle_0007",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Messy%20Bro%20Flow(male_hairstyle_0007).jpg"
+    },
+    {
+      "name": "Messy Long Man Bun",
+      "hair_style": "male_hairstyle_0002",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Messy%20Long%20Man%20Bun(male_hairstyle_0002).jpg"
+    },
+    {
+      "name": "Messy Side Sweep",
+      "hair_style": "male_hairstyle_0016",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Messy%20Side%20Sweep(male_hairstyle_0016).jpg"
+    },
+    {
+      "name": "MessyTousled",
+      "hair_style": "MessyTousled",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/MessyTousled(MessyTousled).jpg"
+    },
+    {
+      "name": "Middle-parted",
+      "hair_style": "Middle-parted",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Middle-parted(Middle-parted).jpg"
+    },
+    {
+      "name": "Modern Side Part",
+      "hair_style": "male_hairstyle_0008",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Modern%20Side%20Part(male_hairstyle_0008).jpg"
+    },
+    {
+      "name": "Natural Middle Part",
+      "hair_style": "Natural_Middle_Part",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Natural%20Middle%20Part(Natural_Middle_Part).jpg"
+    },
+    {
+      "name": "Natural Side-Part",
+      "hair_style": "Natural_Side-Part",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Natural%20Side-Part(Natural_Side-Part).jpg"
+    },
+    {
+      "name": "Pompadour",
+      "hair_style": "Pompadour",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Pompadour(Pompadour).jpg"
+    },
+    {
+      "name": "Side-Part Crop",
+      "hair_style": "Side-Part_Crop",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Side-Part%20Crop(Side-Part_Crop).jpg"
+    },
+    {
+      "name": "Side-Parted Textured",
+      "hair_style": "Side-Parted_Textured",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Side-Parted%20Textured(Side-Parted_Textured).jpg"
+    },
+    {
+      "name": "SlickBack",
+      "hair_style": "SlickBack",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/SlickBack(SlickBack).jpg"
+    },
+    {
+      "name": "Spiky Textured",
+      "hair_style": "male_hairstyle_0003",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Spiky%20Textured(male_hairstyle_0003).jpg"
+    },
+    {
+      "name": "Textured Side Sweep",
+      "hair_style": "male_hairstyle_0015",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Textured%20Side%20Sweep(male_hairstyle_0015).jpg"
+    },
+    {
+      "name": "Textured Wavy Quiff",
+      "hair_style": "male_hairstyle_0013",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/Textured%20Wavy%20Quiff(male_hairstyle_0013).jpg"
+    },
+    {
+      "name": "TexturedFringe",
+      "hair_style": "TexturedFringe",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/TexturedFringe(TexturedFringe).jpg"
+    },
+    {
+      "name": "TwoBlockHaircut",
+      "hair_style": "TwoBlockHaircut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/TwoBlockHaircut(TwoBlockHaircut).jpg"
+    },
+    {
+      "name": "UndercutLongHair",
+      "hair_style": "UndercutLongHair",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Men/UndercutLongHair(UndercutLongHair).jpg"
+    }
+  ]
+}

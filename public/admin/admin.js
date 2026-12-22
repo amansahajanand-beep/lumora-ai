@@ -69,7 +69,7 @@ async function load() {
 }
 
 async function run(fn, success) {
-  try { await fn(); await load(); if (success) say(success, true); }
+  try { await fn(); await load(); if (success) say(typeof success === "function" ? success() : success, true); }
   catch (e) { say(e.message, false); }
   render();
 }
@@ -213,7 +213,9 @@ function templateForm() {
   const previewUrl = h("input", { type: "url", placeholder: "https://lumoraai.blr1.digitaloceanspaces.com/templates/x.jpg", value: t.preview_url || "" });
   const active = h("input", { type: "checkbox", checked: t.active !== false });
 
+  let doneText = "";
   const save = () => run(async () => {
+    doneText = "";
     const body = {
       id: f.id ? slugify(f.id.value) : undefined, name: f.name.value, tagline: f.tagline.value, category: f.category.value, feature: f.feature.value,
       cost_coins: f.cost_coins.value, gender: f.gender.value, aspect_ratio: f.aspect_ratio.value, min_people: f.min_people.value,
@@ -221,10 +223,12 @@ function templateForm() {
       options: Object.fromEntries(Object.entries(preset).map(([k, el]) => [k, el.value])),
     };
     if (t.isNew) setTplCat(body.category); // next "+ New template" starts in this category
-    if (t.isNew) await api("POST", "/templates", body); else await api("PUT", "/templates/" + t.id, body);
-    if (file.files[0]) { const fd = new FormData(); fd.append("image", file.files[0]); await api("POST", `/templates/${t.isNew ? body.id : t.id}/preview`, fd); }
+    let savedId = t.id;
+    if (t.isNew) savedId = (await api("POST", "/templates", body)).data?.id || body.id; else await api("PUT", "/templates/" + t.id, body);
+    if (file.files[0]) { const fd = new FormData(); fd.append("image", file.files[0]); await api("POST", `/templates/${savedId}/preview`, fd); }
     editing = null;
-  }, t.isNew ? `Template "${f.name.value}" added` : `Saved "${f.name.value}"`);
+    if (t.isNew && savedId !== body.id) doneText = `Template "${body.name}" added with id "${savedId}" (${body.id} was already taken)`;
+  }, () => doneText || (t.isNew ? `Template "${f.name.value}" added` : `Saved "${f.name.value}"`));
 
   const close = () => { editing = null; render(); };
   const sec = (title, ...kids) => h("section", { class: "fsec" }, h("h3", {}, title), h("div", { class: "form2" }, ...kids));

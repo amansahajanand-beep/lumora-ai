@@ -326,8 +326,11 @@ test("admin: create a preset template, upload preview, use it from the app, dele
     .send({ id: "bad", name: "x", category: "nope", feature: "ai_future_you", cost_coins: 1 }).expect(400);
   await request(app).post("/admin/api/templates").set(auth)
     .send({ id: "bad2", name: "x", category: "ai_tools", feature: "ai_future_you", cost_coins: 1, options: { age: 200 } }).expect(400);
-  await request(app).post("/admin/api/templates").set(auth)
-    .send({ id: "old_you", name: "dup", category: "ai_tools", feature: "ai_enhancement", cost_coins: 1 }).expect(409);
+  // a taken id is not an error: the template is saved under old_you_2 (ids stay unique)
+  const dup = await request(app).post("/admin/api/templates").set(auth)
+    .send({ id: "old_you", name: "dup", category: "ai_tools", feature: "ai_enhancement", cost_coins: 1 }).expect(201);
+  assert.equal(dup.body.data.id, "old_you_2");
+  await request(app).delete("/admin/api/templates/old_you_2").set(auth).expect(200);
 
   const up = await request(app).post("/admin/api/templates/old_you/preview").set(auth).attach("image", PNG, "x.png").expect(200);
   assert.equal(up.body.preview_url, "/templates/old_you.png");

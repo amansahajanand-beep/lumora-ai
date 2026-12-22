@@ -1,0 +1,255 @@
+{
+  "category": "Woman",
+  "hairstyles": [
+    {
+      "name": "Wavy Layered Bob",
+      "hair_style": "female_hairstyle_0013",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Wavy%20Layered%20Bob(female_hairstyle_0013).jpg"
+    },
+    {
+      "name": "Vintage Finger Wave",
+      "hair_style": "female_hairstyle_0018",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Vintage%20Finger%20Wave(female_hairstyle_0018).jpg"
+    },
+    {
+      "name": "Textured Pixie",
+      "hair_style": "female_hairstyle_00020",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Textured%20Pixie(female_hairstyle_00020).jpg"
+    },
+    {
+      "name": "Soft Wavy Bob",
+      "hair_style": "female_hairstyle_0008",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Soft%20Wavy%20Bob(female_hairstyle_0008).jpg"
+    },
+    {
+      "name": "Soft Low Bun",
+      "hair_style": "female_hairstyle_0049",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Soft%20Low%20Bun(female_hairstyle_0049).jpg"
+    },
+    {
+      "name": "Sleek Side Part",
+      "hair_style": "female_hairstyle_0007",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Sleek%20Side%20Part(female_hairstyle_0007).jpg"
+    },
+    {
+      "name": "Side Swept Pixie",
+      "hair_style": "female_hairstyle_0003",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Side%20Swept%20Pixie(female_hairstyle_0003).jpg"
+    },
+    {
+      "name": "Side Braid Updo",
+      "hair_style": "female_hairstyle_0041",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Side%20Braid%20Updo(female_hairstyle_0041).jpg"
+    },
+    {
+      "name": "Shoulder Length Flip",
+      "hair_style": "female_hairstyle_0021",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Shoulder%20Length%20Flip(female_hairstyle_0021).jpg"
+    },
+    {
+      "name": "Short Bob with Bangs",
+      "hair_style": "female_hairstyle_0011",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Short%20Bob%20with%20Bangs(female_hairstyle_0011).jpg"
+    },
+    {
+      "name": "Princess Long Waves",
+      "hair_style": "female_hairstyle_0005",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Princess%20Long%20Waves(female_hairstyle_0005).jpg"
+    },
+    {
+      "name": "Messy High Bun",
+      "hair_style": "female_hairstyle_0047",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Messy%20High%20Bun(female_hairstyle_0047).jpg"
+    },
+    {
+      "name": "LongHimeCut",
+      "hair_style": "LongHimeCut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/LongHimeCut(LongHimeCut).jpg"
+    },
+    {
+      "name": "LongCurly",
+      "hair_style": "LongCurly",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/LongCurly(LongCurly).jpg"
+    },
+    {
+      "name": "Long Soft Waves",
+      "hair_style": "female_hairstyle_0014",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Long%20Soft%20Waves(female_hairstyle_0014).jpg"
+    },
+    {
+      "name": "Long Layered Waves",
+      "hair_style": "female_hairstyle_0009",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Long%20Layered%20Waves(female_hairstyle_0009).jpg"
+    },
+    {
+      "name": "Long Hair with Bangs",
+      "hair_style": "female_hairstyle_0054",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Long%20Hair%20with%20Bangs(female_hairstyle_0054).jpg"
+    },
+    {
+      "name": "Long Beach Waves",
+      "hair_style": "female_hairstyle_0015",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Long%20Beach%20Waves(female_hairstyle_0015).jpg"
+    },
+    {
+      "name": "Layered French Bob",
+      "hair_style": "female_hairstyle_0004",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Layered%20French%20Bob(female_hairstyle_0004).jpg"
+    },
+    {
+      "name": "Layered Bob with Bangs",
+      "hair_style": "female_hairstyle_0012",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Layered%20Bob%20with%20Bangs(female_hairstyle_0012).jpg"
+    },
+    {
+      "name": "High Bun",
+      "hair_style": "female_hairstyle_0050",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/High%20Bun(female_hairstyle_0050).jpg"
+    },
+    {
+      "name": "Headband Hairstyle",
+      "hair_style": "female_hairstyle_0032",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Headband%20Hairstyle(female_hairstyle_0032).jpg"
+    },
+    {
+      "name": "Half Up Half Down",
+      "hair_style": "female_hairstyle_0066",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Half%20Up%20Half%20Down(female_hairstyle_0066).jpg"
+    },
+    {
+      "name": "Glamorous Long Waves",
+      "hair_style": "female_hairstyle_0022",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Glamorous%20Long%20Waves(female_hairstyle_0022).jpg"
+    },
+    {
+      "name": "FishtailBraid",
+      "hair_style": "FishtailBraid",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/FishtailBraid(FishtailBraid).jpg"
+    },
+    {
+      "name": "female_hairstyle_0027",
+      "hair_style": "female_hairstyle_0027",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/female_hairstyle_0027(female_hairstyle_0027).jpg"
+    },
+    {
+      "name": "Executive_Pixie",
+      "hair_style": "Executive_Pixie",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Executive_Pixie(Executive_Pixie).jpg"
+    },
+    {
+      "name": "Elegant_Wavy_Crop",
+      "hair_style": "Elegant_Wavy_Crop",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Elegant_Wavy_Crop(Elegant_Wavy_Crop).jpg"
+    },
+    {
+      "name": "Elegant Volumized Bob",
+      "hair_style": "Elegant_Volumized_Bob",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Elegant%20Volumized%20Bob(Elegant_Volumized_Bob).jpg"
+    },
+    {
+      "name": "Elegant Soft Curl",
+      "hair_style": "Elegant_Soft_Curl",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Elegant%20Soft%20Curl(Elegant_Soft_Curl).jpg"
+    },
+    {
+      "name": "Elegant Smooth Bob",
+      "hair_style": "Elegant_Smooth_Bob",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Elegant%20Smooth%20Bob(Elegant_Smooth_Bob).jpg"
+    },
+    {
+      "name": "Elegant Side Wave",
+      "hair_style": "Elegant_Side_Wave",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Elegant%20Side%20Wave(Elegant_Side_Wave).jpg"
+    },
+    {
+      "name": "Elegant Side Flow",
+      "hair_style": "Elegant_Side_Flow",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Elegant%20Side%20Flow(Elegant_Side_Flow).jpg"
+    },
+    {
+      "name": "Edgy Textured Pixie",
+      "hair_style": "Edgy_Textured_Pixie",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Edgy%20Textured%20Pixie(Edgy_Textured_Pixie).jpg"
+    },
+    {
+      "name": "Dreadlocks",
+      "hair_style": "Dreadlocks",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Dreadlocks(Dreadlocks).jpg"
+    },
+    {
+      "name": "DoubleBun",
+      "hair_style": "DoubleBun",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/DoubleBun(DoubleBun).jpg"
+    },
+    {
+      "name": "Curved_Chic_Bob",
+      "hair_style": "Curved_Chic_Bob",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Curved_Chic_Bob(Curved_Chic_Bob).jpg"
+    },
+    {
+      "name": "CurlyBob",
+      "hair_style": "CurlyBob",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/CurlyBob(CurlyBob).jpg"
+    },
+    {
+      "name": "Cornrows",
+      "hair_style": "Cornrows",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Cornrows(Cornrows).jpg"
+    },
+    {
+      "name": "ClassicWavyBob",
+      "hair_style": "ClassicWavyBob",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/ClassicWavyBob(ClassicWavyBob).jpg"
+    },
+    {
+      "name": "Classic Pixie",
+      "hair_style": "female_hairstyle_0010",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Classic%20Pixie(female_hairstyle_0010).jpg"
+    },
+    {
+      "name": "Chignon",
+      "hair_style": "Chignon",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Chignon(Chignon).jpg"
+    },
+    {
+      "name": "Chic Wavy Pixie",
+      "hair_style": "Chic_Wavy_Pixie",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Chic%20Wavy%20Pixie(Chic_Wavy_Pixie).jpg"
+    },
+    {
+      "name": "Chic Tapered Bob",
+      "hair_style": "Chic_Tapered_Bob",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Chic%20Tapered%20Bob(Chic_Tapered_Bob).jpg"
+    },
+    {
+      "name": "Bridal Side Bun",
+      "hair_style": "female_hairstyle_0006",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Bridal%20Side%20Bun(female_hairstyle_0006).jpg"
+    },
+    {
+      "name": "BoxBraids",
+      "hair_style": "BoxBraids",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/BoxBraids(BoxBraids).jpg"
+    },
+    {
+      "name": "bowlCut",
+      "hair_style": "bowlCut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/bowlCut(bowlCut).jpg"
+    },
+    {
+      "name": "BobCut",
+      "hair_style": "BobCut",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/BobCut(BobCut).jpg"
+    },
+    {
+      "name": "Blunt Bob with Bangs",
+      "hair_style": "female_hairstyle_0001",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Blunt%20Bob%20with%20Bangs(female_hairstyle_0001).jpg"
+    },
+    {
+      "name": "Airy Short Curls",
+      "hair_style": "Airy_Short_Curls",
+      "preview_url": "https://lumoraai.triviawealth.com/hairstyles/Women/Airy%20Short%20Curls(Airy_Short_Curls).jpg"
+    }
+  ]
+}

@@ -141,9 +141,11 @@ async function templateBody(b, partial, current) {
 router.get("/templates", async (req, res) => res.json({ data: await allTemplates() }));
 
 router.post("/templates", async (req, res) => {
-  const slug = str(req.body?.id);
-  if (!SLUG.test(slug)) throw new ApiError(400, "id must be 2-40 chars of a-z, 0-9, _");
-  if (await Template.exists({ slug })) throw new ApiError(409, "A template with this id exists");
+  const wanted = str(req.body?.id);
+  if (!SLUG.test(wanted)) throw new ApiError(400, "id must be 2-40 chars of a-z, 0-9, _");
+  // The id is the API key of a template, so it must stay unique: when it is taken, add _2, _3 ... instead of failing.
+  let slug = wanted;
+  for (let n = 2; await Template.exists({ slug }); n++) slug = `${wanted.slice(0, 40 - String(n).length - 1)}_${n}`;
   const doc = await Template.create({ slug, ...(await templateBody(req.body || {}, false)) });
   res.status(201).json({ success: true, data: tplOut(doc.toObject()) });
 });
