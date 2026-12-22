@@ -1,0 +1,809 @@
+{
+  "category": {
+    "id": "woman_hairstyles",
+    "name": "Woman Hairstyles",
+    "subTitle": "Try new looks"
+  },
+  "templates": [
+    {
+      "id": "woman_female_hairstyle_0013",
+      "name": "Wavy Layered Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0013.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0013"
+      },
+      "order": 0,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0018",
+      "name": "Vintage Finger Wave",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0018.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0018"
+      },
+      "order": 1,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_00020",
+      "name": "Textured Pixie",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_00020.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_00020"
+      },
+      "order": 2,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0008",
+      "name": "Soft Wavy Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0008.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0008"
+      },
+      "order": 3,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0049",
+      "name": "Soft Low Bun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0049.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0049"
+      },
+      "order": 4,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0007",
+      "name": "Sleek Side Part",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0007.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0007"
+      },
+      "order": 5,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0003",
+      "name": "Side Swept Pixie",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0003.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0003"
+      },
+      "order": 6,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0041",
+      "name": "Side Braid Updo",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0041.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0041"
+      },
+      "order": 7,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0021",
+      "name": "Shoulder Length Flip",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0021.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0021"
+      },
+      "order": 8,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0011",
+      "name": "Short Bob with Bangs",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0011.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0011"
+      },
+      "order": 9,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0005",
+      "name": "Princess Long Waves",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0005.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0005"
+      },
+      "order": 10,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0047",
+      "name": "Messy High Bun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0047.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0047"
+      },
+      "order": 11,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_longhimecut",
+      "name": "LongHimeCut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/LongHimeCut.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "LongHimeCut"
+      },
+      "order": 12,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_longcurly",
+      "name": "LongCurly",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/LongCurly.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "LongCurly"
+      },
+      "order": 13,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0014",
+      "name": "Long Soft Waves",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0014.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0014"
+      },
+      "order": 14,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0009",
+      "name": "Long Layered Waves",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0009.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0009"
+      },
+      "order": 15,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0054",
+      "name": "Long Hair with Bangs",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0054.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0054"
+      },
+      "order": 16,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0015",
+      "name": "Long Beach Waves",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0015.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0015"
+      },
+      "order": 17,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0004",
+      "name": "Layered French Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0004.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0004"
+      },
+      "order": 18,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0012",
+      "name": "Layered Bob with Bangs",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0012.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0012"
+      },
+      "order": 19,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0050",
+      "name": "High Bun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0050.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0050"
+      },
+      "order": 20,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0032",
+      "name": "Headband Hairstyle",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0032.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0032"
+      },
+      "order": 21,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0066",
+      "name": "Half Up Half Down",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0066.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0066"
+      },
+      "order": 22,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0022",
+      "name": "Glamorous Long Waves",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0022.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0022"
+      },
+      "order": 23,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_fishtailbraid",
+      "name": "FishtailBraid",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/FishtailBraid.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "FishtailBraid"
+      },
+      "order": 24,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0027",
+      "name": "female hairstyle 0027",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0027.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0027"
+      },
+      "order": 25,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_executive_pixie",
+      "name": "Executive Pixie",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Executive_Pixie.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Executive_Pixie"
+      },
+      "order": 26,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_elegant_wavy_crop",
+      "name": "Elegant Wavy Crop",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Elegant_Wavy_Crop.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Elegant_Wavy_Crop"
+      },
+      "order": 27,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_elegant_volumized_bob",
+      "name": "Elegant Volumized Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Elegant_Volumized_Bob.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Elegant_Volumized_Bob"
+      },
+      "order": 28,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_elegant_soft_curl",
+      "name": "Elegant Soft Curl",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Elegant_Soft_Curl.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Elegant_Soft_Curl"
+      },
+      "order": 29,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_elegant_smooth_bob",
+      "name": "Elegant Smooth Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Elegant_Smooth_Bob.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Elegant_Smooth_Bob"
+      },
+      "order": 30,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_elegant_side_wave",
+      "name": "Elegant Side Wave",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Elegant_Side_Wave.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Elegant_Side_Wave"
+      },
+      "order": 31,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_elegant_side_flow",
+      "name": "Elegant Side Flow",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Elegant_Side_Flow.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Elegant_Side_Flow"
+      },
+      "order": 32,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_edgy_textured_pixie",
+      "name": "Edgy Textured Pixie",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Edgy_Textured_Pixie.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Edgy_Textured_Pixie"
+      },
+      "order": 33,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_dreadlocks",
+      "name": "Dreadlocks",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Dreadlocks.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Dreadlocks"
+      },
+      "order": 34,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_doublebun",
+      "name": "DoubleBun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/DoubleBun.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "DoubleBun"
+      },
+      "order": 35,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_curved_chic_bob",
+      "name": "Curved Chic Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Curved_Chic_Bob.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Curved_Chic_Bob"
+      },
+      "order": 36,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_curlybob",
+      "name": "CurlyBob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/CurlyBob.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "CurlyBob"
+      },
+      "order": 37,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_cornrows",
+      "name": "Cornrows",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Cornrows.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Cornrows"
+      },
+      "order": 38,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_classicwavybob",
+      "name": "ClassicWavyBob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/ClassicWavyBob.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "ClassicWavyBob"
+      },
+      "order": 39,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0010",
+      "name": "Classic Pixie",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0010.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0010"
+      },
+      "order": 40,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_chignon",
+      "name": "Chignon",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Chignon.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Chignon"
+      },
+      "order": 41,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_chic_wavy_pixie",
+      "name": "Chic Wavy Pixie",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Chic_Wavy_Pixie.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Chic_Wavy_Pixie"
+      },
+      "order": 42,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_chic_tapered_bob",
+      "name": "Chic Tapered Bob",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Chic_Tapered_Bob.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Chic_Tapered_Bob"
+      },
+      "order": 43,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0006",
+      "name": "Bridal Side Bun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0006.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0006"
+      },
+      "order": 44,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_boxbraids",
+      "name": "BoxBraids",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/BoxBraids.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "BoxBraids"
+      },
+      "order": 45,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_bowlcut",
+      "name": "bowlCut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/bowlCut.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "bowlCut"
+      },
+      "order": 46,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_bobcut",
+      "name": "BobCut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/BobCut.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "BobCut"
+      },
+      "order": 47,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_female_hairstyle_0001",
+      "name": "Blunt Bob with Bangs",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/female_hairstyle_0001.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "female_hairstyle_0001"
+      },
+      "order": 48,
+      "category": "woman_hairstyles"
+    },
+    {
+      "id": "woman_airy_short_curls",
+      "name": "Airy Short Curls",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/templates/Airy_Short_Curls.jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "female",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Airy_Short_Curls"
+      },
+      "order": 49,
+      "category": "woman_hairstyles"
+    }
+  ]
+}
