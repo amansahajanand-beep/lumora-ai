@@ -1,0 +1,793 @@
+{
+  "category": {
+    "id": "man_hairstyles",
+    "name": "Man Hairstyles",
+    "subTitle": "Try new looks"
+  },
+  "templates": [
+    {
+      "id": "man_male_hairstyle_0006",
+      "name": "Wavy Medium Fringe",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Wavy%20Medium%20Fringe(male_hairstyle_0006).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0006"
+      },
+      "order": 0,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_wavymiddlepart",
+      "name": "WavyMiddlePart",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/WavyMiddlePart(WavyMiddlePart).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "WavyMiddlePart"
+      },
+      "order": 1,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_wavyshag",
+      "name": "WavyShag",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/WavyShag(WavyShag).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "WavyShag"
+      },
+      "order": 2,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_wolf_crop",
+      "name": "Wolf Crop",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Wolf%20Crop(Wolf_Crop).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Wolf_Crop"
+      },
+      "order": 3,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_bluntbowlcut",
+      "name": "BluntBowlCut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/BluntBowlCut(BluntBowlCut).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "BluntBowlCut"
+      },
+      "order": 4,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_buzzcut",
+      "name": "BuzzCut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/BuzzCut(BuzzCut).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "BuzzCut"
+      },
+      "order": 5,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_chestnut",
+      "name": "Chestnut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Chestnut(Chestnut).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Chestnut"
+      },
+      "order": 6,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_choppybangs",
+      "name": "ChoppyBangs",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/ChoppyBangs(ChoppyBangs).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "ChoppyBangs"
+      },
+      "order": 7,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0005",
+      "name": "Classic Side Part",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Classic%20Side%20Part(male_hairstyle_0005).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0005"
+      },
+      "order": 8,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_combover",
+      "name": "CombOver",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/CombOver(CombOver).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "CombOver"
+      },
+      "order": 9,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_comma_hair",
+      "name": "Comma Hair",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Comma_Hair(Comma_Hair).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Comma_Hair"
+      },
+      "order": 10,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_cornrowbraids",
+      "name": "CornrowBraids",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/CornrowBraids(CornrowBraids).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "CornrowBraids"
+      },
+      "order": 11,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0014",
+      "name": "Curly High Fade",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Curly%20High%20Fade(male_hairstyle_0014).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0014"
+      },
+      "order": 12,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0011",
+      "name": "Curly Pompadour",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Curly%20Pompadour(male_hairstyle_0011).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0011"
+      },
+      "order": 13,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0009",
+      "name": "Curly Side Sweep",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Curly%20Side%20Sweep(male_hairstyle_0009).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0009"
+      },
+      "order": 14,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0001",
+      "name": "Curly Textured Quiff",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Curly%20Textured%20Quiff(male_hairstyle_0001).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0001"
+      },
+      "order": 15,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_curlyshag",
+      "name": "CurlyShag",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/CurlyShag(CurlyShag).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "CurlyShag"
+      },
+      "order": 16,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0037",
+      "name": "Executive Cut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Executive%20Cut(male_hairstyle_0037).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0037"
+      },
+      "order": 17,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_fauxhawk",
+      "name": "FauxHawk",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/FauxHawk(FauxHawk).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "FauxHawk"
+      },
+      "order": 18,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_fluffymiddlepart",
+      "name": "FluffyMiddlePart",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/FluffyMiddlePart(FluffyMiddlePart).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "FluffyMiddlePart"
+      },
+      "order": 19,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_freshside_parted",
+      "name": "FreshSide-Parted",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/FreshSide-Parted(FreshSide-Parted).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "FreshSide-Parted"
+      },
+      "order": 20,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_hightightfade",
+      "name": "HighTightFade",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/HighTightFade(HighTightFade).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "HighTightFade"
+      },
+      "order": 21,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_korean_wavy_crop",
+      "name": "Korean Wavy Crop",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Korean%20Wavy%20Crop(Korean_Wavy_Crop).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Korean_Wavy_Crop"
+      },
+      "order": 22,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0012",
+      "name": "Long Layered Flow",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Long%20Layered%20Flow(male_hairstyle_0012).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0012"
+      },
+      "order": 23,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0010",
+      "name": "Long Wavy Flow",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Long%20Wavy%20Flow(male_hairstyle_0010).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0010"
+      },
+      "order": 24,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_longhairtiedup",
+      "name": "LongHairTiedUp",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/LongHairTiedUp(LongHairTiedUp).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "LongHairTiedUp"
+      },
+      "order": 25,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_longwavycurtainbangs",
+      "name": "LongWavyCurtainBangs",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/LongWavyCurtainBangs(LongWavyCurtainBangs).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "LongWavyCurtainBangs"
+      },
+      "order": 26,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_lowfade",
+      "name": "LowFade",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/LowFade(LowFade).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "LowFade"
+      },
+      "order": 27,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_manbun",
+      "name": "ManBun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/ManBun(ManBun).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "ManBun"
+      },
+      "order": 28,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_mangreased",
+      "name": "ManGreased",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/ManGreased(ManGreased).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "ManGreased"
+      },
+      "order": 29,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0004",
+      "name": "Medium Layered",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Medium%20Layered(male_hairstyle_0004).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0004"
+      },
+      "order": 30,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0007",
+      "name": "Messy Bro Flow",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Messy%20Bro%20Flow(male_hairstyle_0007).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0007"
+      },
+      "order": 31,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0002",
+      "name": "Messy Long Man Bun",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Messy%20Long%20Man%20Bun(male_hairstyle_0002).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0002"
+      },
+      "order": 32,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0016",
+      "name": "Messy Side Sweep",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Messy%20Side%20Sweep(male_hairstyle_0016).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0016"
+      },
+      "order": 33,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_messytousled",
+      "name": "MessyTousled",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/MessyTousled(MessyTousled).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "MessyTousled"
+      },
+      "order": 34,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_middle_parted",
+      "name": "Middle-parted",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Middle-parted(Middle-parted).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Middle-parted"
+      },
+      "order": 35,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0008",
+      "name": "Modern Side Part",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Modern%20Side%20Part(male_hairstyle_0008).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0008"
+      },
+      "order": 36,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_natural_middle_part",
+      "name": "Natural Middle Part",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Natural%20Middle%20Part(Natural_Middle_Part).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Natural_Middle_Part"
+      },
+      "order": 37,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_natural_side_part",
+      "name": "Natural Side-Part",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Natural%20Side-Part(Natural_Side-Part).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Natural_Side-Part"
+      },
+      "order": 38,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_pompadour",
+      "name": "Pompadour",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Pompadour(Pompadour).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Pompadour"
+      },
+      "order": 39,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_side_part_crop",
+      "name": "Side-Part Crop",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Side-Part%20Crop(Side-Part_Crop).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Side-Part_Crop"
+      },
+      "order": 40,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_side_parted_textured",
+      "name": "Side-Parted Textured",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Side-Parted%20Textured(Side-Parted_Textured).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "Side-Parted_Textured"
+      },
+      "order": 41,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_slickback",
+      "name": "SlickBack",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/SlickBack(SlickBack).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "SlickBack"
+      },
+      "order": 42,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0003",
+      "name": "Spiky Textured",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Spiky%20Textured(male_hairstyle_0003).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0003"
+      },
+      "order": 43,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0015",
+      "name": "Textured Side Sweep",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Textured%20Side%20Sweep(male_hairstyle_0015).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0015"
+      },
+      "order": 44,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_male_hairstyle_0013",
+      "name": "Textured Wavy Quiff",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/Textured%20Wavy%20Quiff(male_hairstyle_0013).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "male_hairstyle_0013"
+      },
+      "order": 45,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_texturedfringe",
+      "name": "TexturedFringe",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/TexturedFringe(TexturedFringe).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "TexturedFringe"
+      },
+      "order": 46,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_twoblockhaircut",
+      "name": "TwoBlockHaircut",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/TwoBlockHaircut(TwoBlockHaircut).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "TwoBlockHaircut"
+      },
+      "order": 47,
+      "category": "man_hairstyles"
+    },
+    {
+      "id": "man_undercutlonghair",
+      "name": "UndercutLongHair",
+      "tagline": "Try this hairstyle",
+      "preview_url": "/hairstyles/Men/UndercutLongHair(UndercutLongHair).jpg",
+      "min_people": 1,
+      "aspect_ratio": "9:16",
+      "cost_coins": 10,
+      "gender": "male",
+      "feature": "ai_hairstyle",
+      "options": {
+        "hair_style": "UndercutLongHair"
+      },
+      "order": 48,
+      "category": "man_hairstyles"
+    }
+  ]
+}
