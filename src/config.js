@@ -8,6 +8,7 @@ const int = (value, fallback) => {
   const n = parseInt(value, 10);
   return Number.isInteger(n) && n >= 0 ? n : fallback;
 };
+const noLimitIfZero = (n) => (n === 0 ? Infinity : n);
 const flag = (name) => /^(1|true|yes|on)$/i.test(process.env[name] || "");
 
 // Read lazily so tests can change process.env between requests.
@@ -22,8 +23,9 @@ export const config = {
   // POST /api/v1/wallet/coins (the app adds coins). No WALLET_API_KEY = endpoint off.
   wallet: {
     get apiKey() { return (process.env.WALLET_API_KEY || "").trim(); },
-    get maxPerRequest() { return int(process.env.WALLET_MAX_PER_REQUEST, 100) || 100; },
-    get maxPerDay() { return int(process.env.WALLET_MAX_PER_DAY, 500) || 500; },
+    // 0 = no limit (Infinity). Not set = 100 per request / 500 per day.
+    get maxPerRequest() { return noLimitIfZero(int(process.env.WALLET_MAX_PER_REQUEST, 100)); },
+    get maxPerDay() { return noLimitIfZero(int(process.env.WALLET_MAX_PER_DAY, 500)); },
   },
   get welcomeTokens() { return int(process.env.WELCOME_TOKENS, 50); },
   // Anti-abuse: at most this many NEW devices per IP get welcome tokens per window (0 = no limit).

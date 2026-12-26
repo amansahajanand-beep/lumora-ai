@@ -9,6 +9,7 @@ import { normalizeDeviceId } from "./usage.js";
 
 export const WALLET_REASON = "App coin update";
 const WINDOW_MS = 24 * 3600 * 1000;
+const ABSOLUTE_MAX = 1_000_000_000; // even with "no limit", never an absurd number
 const KEY_ID = /^[A-Za-z0-9._:-]{8,64}$/;
 
 const same = (a, b) => {
@@ -36,7 +37,7 @@ export const walletLimit = rateLimit({
 /**
  * POST /api/v1/wallet/coins  { user_id: "<device_id>", coins: 100 }  (header Idempotency-Key optional)
  * Adds coins to an EXISTING device. Limits: WALLET_MAX_PER_REQUEST per call, WALLET_MAX_PER_DAY per device
- * per rolling 24 h. The history row is written first (pending), then the balance changes atomically.
+ * per rolling 24 h (0 = no limit). The history row is written first (pending), then the balance changes atomically.
  */
 export async function addCoins(req, res) {
   if (!tokensEnabled()) throw new ApiError(503, "Token balances are not enabled on this server", "TOKENS_DISABLED");
@@ -44,9 +45,9 @@ export async function addCoins(req, res) {
   const id = normalizeDeviceId(b.user_id ?? b.device_id);
   if (!id) throw new ApiError(400, "user_id is required and must be 1-128 chars [A-Za-z0-9._:-]", "DEVICE_ID_INVALID");
   const coins = b.coins;
-  if (typeof coins !== "number" || !Number.isInteger(coins) || coins < 1) throw new ApiError(400, "coins must be a whole number greater than 0", "VALIDATION_ERROR");
+  if (typeof coins !== "number" || !Number.isSafeInteger(coins) || coins < 1 || coins > ABSOLUTE_MAX) throw new ApiError(400, `coins must be a whole number from 1 to ${ABSOLUTE_MAX}`, "VALIDATION_ERROR");
   const { maxPerRequest, maxPerDay } = config.wallet;
-  if (coins > maxPerRequest) throw new ApiError(400, `coins must be at most ${maxPerRequest} per request`, "COINS_TOO_MANY");
+  if (maxPerRequest && coins > maxPerRequest) throw new ApiError(400, `coins must be at most ${maxPerRequest} per request`, "COINS_TOO_MANY");
 
   const rawKey = req.get("idempotency-key");
   if (rawKey !== undefined && !KEY_ID.test(rawKey.trim())) throw new ApiError(400, "Idempotency-Key must be 8-64 chars [A-Za-z0-9._:-]", "VALIDATION_ERROR");
@@ -71,11 +72,11 @@ export async function addCoins(req, res) {
   // Daily cap: pending + applied in the last 24 h, this request included. Concurrent requests see each other's
   // pending rows, so together they can never pass the cap (at worst both are refused).
   const since = new Date(Date.now() - WINDOW_MS);
-  const [agg] = await CoinTransaction.aggregate([
+  const [agg] = maxPerDay === Infinity ? [] : await CoinTransaction.aggregate([
     { $match: { device_id: id, reason: WALLET_REASON, status: { $in: ["pending", "applied"] }, createdAt: { $gte: since } } },
     { $group: { _id: null, total: { $sum: "$amount" } } },
   ]).catch(async (e) => { await fail("database error"); throw e; });
-  if ((agg?.total ?? 0) > maxPerDay) {
+  if (maxPerDay && (agg?.total ?? 0) > maxPerDay) {
     await fail("daily limit reached");
     throw new ApiError(429, `Daily limit reached: at most ${maxPerDay} coins per device in 24 hours`, "DAILY_LIMIT");
   }

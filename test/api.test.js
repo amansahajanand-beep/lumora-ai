@@ -2370,3 +2370,17 @@ test("wallet coins: per-device daily cap, also for parallel requests", async () 
     delete process.env.WALLET_MAX_PER_DAY;
   }
 });
+
+test("wallet coins: WALLET_MAX_PER_REQUEST=0 and WALLET_MAX_PER_DAY=0 mean no limit", async () => {
+  Object.assign(process.env, { WALLET_API_KEY: "wallet-test-key", WALLET_MAX_PER_REQUEST: "0", WALLET_MAX_PER_DAY: "0" });
+  try {
+    const id = dev("wal");
+    await balanceOf(id);
+    assert.equal((await wallet({ user_id: id, coins: 5000 }, WK).expect(200)).body.tokens, 5025);
+    assert.equal((await wallet({ user_id: id, coins: 90000 }, WK).expect(200)).body.tokens, 95025);
+    assert.equal((await wallet({ user_id: id, coins: 0 }, WK)).status, 400); // still must be 1 or more
+  } finally {
+    delete process.env.WALLET_MAX_PER_REQUEST;
+    delete process.env.WALLET_MAX_PER_DAY;
+  }
+});
