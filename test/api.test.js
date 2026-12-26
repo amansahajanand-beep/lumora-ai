@@ -2285,3 +2285,88 @@ test("rewarded ads: AdMob SSV callback pays coins once, honours the admin settin
   assert.ok(hist.body.data.some((t) => t.device_id === d && t.amount === 10 && t.status === "applied"));
   await request(app).get("/admin/api/rewards/settings").expect(401);
 });
+
+// ---- app coin update: POST /api/v1/wallet/coins ----
+const wallet = (body, headers = {}) => {
+  const r = request(app).post("/api/v1/wallet/coins").set(headers);
+  return r.send(body);
+};
+const WK = { "X-API-Key": "wallet-test-key" };
+
+test("wallet coins: off without WALLET_API_KEY, 401 with a wrong key", async () => {
+  const id = dev("wal");
+  await balanceOf(id);
+  delete process.env.WALLET_API_KEY;
+  assert.equal((await wallet({ user_id: id, coins: 5 }, WK)).status, 503);
+  Object.assign(process.env, { WALLET_API_KEY: "wallet-test-key" });
+  assert.equal((await wallet({ user_id: id, coins: 5 })).status, 401);
+  assert.equal((await wallet({ user_id: id, coins: 5 }, { "X-API-Key": "nope" })).status, 401);
+  assert.equal(await balanceOf(id), 25);
+});
+
+test("wallet coins: adds to an existing device, answers success + tokens, shows in admin history", async () => {
+  Object.assign(process.env, { WALLET_API_KEY: "wallet-test-key" });
+  const id = dev("wal");
+  await balanceOf(id);
+  const r = await wallet({ user_id: id, coins: 40 }, WK).expect(200);
+  assert.equal(r.body.success, true);
+  assert.equal(r.body.tokens, 65);
+  assert.equal(await balanceOf(id), 65);
+  const { default: Tx } = await import("../src/models/CoinTransaction.js");
+  const row = await Tx.findOne({ device_id: id }).lean();
+  assert.equal(row.status, "applied");
+  assert.equal(row.amount, 40);
+  assert.equal(row.balance_after, 65);
+});
+
+test("wallet coins: unknown device is 404 and is not created; bad input is 400", async () => {
+  Object.assign(process.env, { WALLET_API_KEY: "wallet-test-key" });
+  const r = await wallet({ user_id: "never-registered-1", coins: 5 }, WK);
+  assert.equal(r.status, 404);
+  assert.equal(r.body.code, "DEVICE_NOT_FOUND");
+  const { default: Usage } = await import("../src/models/Usage.js");
+  assert.equal(await Usage.exists({ device_id: "never-registered-1" }), null);
+  const id = dev("wal");
+  await balanceOf(id);
+  for (const body of [{ coins: 5 }, { user_id: "bad id!", coins: 5 }, { user_id: id }, { user_id: id, coins: 0 }, { user_id: id, coins: -5 }, { user_id: id, coins: 1.5 }, { user_id: id, coins: "10" }, { user_id: id, coins: 101 }]) {
+    assert.equal((await wallet(body, WK)).status, 400, JSON.stringify(body));
+  }
+  assert.equal(await balanceOf(id), 25);
+});
+
+test("wallet coins: same Idempotency-Key adds once; different body with the same key is 409", async () => {
+  Object.assign(process.env, { WALLET_API_KEY: "wallet-test-key" });
+  const id = dev("wal");
+  await balanceOf(id);
+  const h = { ...WK, "Idempotency-Key": "retry-key-0001" };
+  assert.equal((await wallet({ user_id: id, coins: 10 }, h).expect(200)).body.tokens, 35);
+  const again = await wallet({ user_id: id, coins: 10 }, h).expect(200);
+  assert.equal(again.body.duplicate, true);
+  assert.equal(again.body.tokens, 35);
+  assert.equal((await wallet({ user_id: id, coins: 20 }, h)).status, 409);
+  assert.equal(await balanceOf(id), 35);
+  assert.equal((await wallet({ user_id: id, coins: 10 }, { ...WK, "Idempotency-Key": "x" })).status, 400);
+});
+
+test("wallet coins: per-device daily cap, also for parallel requests", async () => {
+  Object.assign(process.env, { WALLET_API_KEY: "wallet-test-key", WALLET_MAX_PER_DAY: "150" });
+  try {
+    const id = dev("wal");
+    await balanceOf(id);
+    await wallet({ user_id: id, coins: 100 }, WK).expect(200);
+    const over = await wallet({ user_id: id, coins: 60 }, WK);
+    assert.equal(over.status, 429);
+    assert.equal(over.body.code, "DAILY_LIMIT");
+    assert.equal(await balanceOf(id), 125);
+    await wallet({ user_id: id, coins: 50 }, WK).expect(200); // exactly the cap
+    assert.equal(await balanceOf(id), 175);
+    const id2 = dev("wal");
+    await balanceOf(id2);
+    const rs = await Promise.all([1, 2, 3, 4].map(() => wallet({ user_id: id2, coins: 100 }, WK)));
+    const ok = rs.filter((r) => r.status === 200).length;
+    assert.ok(ok <= 1, `at most one 100-coin grant fits in 150, got ${ok}`);
+    assert.equal(await balanceOf(id2), 25 + ok * 100);
+  } finally {
+    delete process.env.WALLET_MAX_PER_DAY;
+  }
+});

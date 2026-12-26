@@ -19,6 +19,12 @@ export const config = {
   // Rewarded ads (defaults; the admin dashboard overrides them in the database)
   get adRewardCoins() { return int(process.env.AD_REWARD_COINS, 10) || 10; },
   get adDailyLimit() { return int(process.env.AD_DAILY_LIMIT, 5) || 5; },
+  // POST /api/v1/wallet/coins (the app adds coins). No WALLET_API_KEY = endpoint off.
+  wallet: {
+    get apiKey() { return (process.env.WALLET_API_KEY || "").trim(); },
+    get maxPerRequest() { return int(process.env.WALLET_MAX_PER_REQUEST, 100) || 100; },
+    get maxPerDay() { return int(process.env.WALLET_MAX_PER_DAY, 500) || 500; },
+  },
   get welcomeTokens() { return int(process.env.WELCOME_TOKENS, 50); },
   // Anti-abuse: at most this many NEW devices per IP get welcome tokens per window (0 = no limit).
   get welcomePerIp() { return int(process.env.WELCOME_PER_IP, 5); },

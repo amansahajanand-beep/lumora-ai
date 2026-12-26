@@ -7,6 +7,7 @@ import { generate } from "../controllers/generate.controller.js";
 import * as catalog from "../controllers/catalog.controller.js";
 import { registerDevice } from "../controllers/device.controller.js";
 import { registerLimit } from "../middlewares/registerLimit.js";
+import { addCoins, requireWalletKey, walletLimit } from "../wallet.js";
 import { adReward, rewardConfig } from "../ads/rewards.js";
 import { videoApiGenerate, taskStatus, listTasks } from "../controllers/video.controller.js";
 
@@ -35,6 +36,9 @@ router.get("/video/tasks/:task_id", taskStatus);
 // Rewarded ads: the app reads the offer; AdMob calls the SSV callback after the ad is watched.
 router.get("/ads/reward-config", rewardConfig);
 router.get("/ads/reward", adReward);
+
+// The app adds coins to a device (X-API-Key = WALLET_API_KEY, capped per request and per day)
+router.post("/v1/wallet/coins", walletLimit, requireWalletKey, addCoins);
 
 // Tokens
 router.post("/register-device", registerLimit, registerDevice);

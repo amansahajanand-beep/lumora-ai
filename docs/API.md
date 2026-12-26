@@ -226,3 +226,7 @@ Everything is managed in the dashboard at `https://lumoraai.triviawealth.com/adm
 | `POST /admin/api/devices/{device_id}/coins` | body `{ "amount": 30, "reason": "complaint compensation", "by": "Piyush", "request_id": "<optional uuid>" }`; `amount` negative removes coins. → `{ "success": true, "tokens": 55, "transaction": {…} }` |
 
 Errors: `400 VALIDATION_ERROR` (amount must be a whole number, not 0, at most ±100000; reason 3–200 characters), `400 INSUFFICIENT_BALANCE` (removing more than the balance), `404 DEVICE_NOT_FOUND` (devices are never created here), `409 DUPLICATE_REQUEST` (a `request_id` reused for a different change). Sending the same `request_id` again returns the first result with `"duplicate": true` and changes nothing.
+
+## App coin update
+
+`POST /api/v1/wallet/coins` with `X-API-Key`, body `{ "user_id": "<device_id>", "coins": 100 }`, optional `Idempotency-Key`. Full details: [APP_COIN_UPDATE.md](APP_COIN_UPDATE.md).
