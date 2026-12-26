@@ -2226,3 +2226,62 @@ test("category sync: the connection test warns when an 18+ category is visible a
     assert.equal(narrow.private_scope_warning, false);
   } finally { mytrendMode = "ok"; }
 });
+
+test("rewarded ads: AdMob SSV callback pays coins once, honours the admin settings and the daily limit", async () => {
+  const { setKeysForTests } = await import("../src/ads/ssv.js");
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  setKeysForTests([["4242", publicKey.export({ type: "spki", format: "pem" })]]);
+  const signed = (device, tx, { tamper = false } = {}) => {
+    const content = `ad_network=5450213213286189855&ad_unit=123&reward_amount=1&reward_item=coins&timestamp=1700000000000&transaction_id=${tx}&user_id=${device}`;
+    const sig = crypto.sign("sha256", Buffer.from(content), privateKey).toString("base64url");
+    return `/api/ads/reward?${tamper ? content.replace("reward_amount=1", "reward_amount=999") : content}&signature=${sig}&key_id=4242`;
+  };
+  const balance = async (d) => (await request(app).post("/api/register-device").send({ device_id: d }).expect(200)).body.tokens;
+  const login = await request(app).post("/admin/api/login").send({ password: "secret-pw" }).expect(200);
+  const auth = { Authorization: `Bearer ${login.body.token}` };
+
+  const d = dev("ad");
+  const start = await balance(d);
+
+  // defaults: 10 coins; a wrong signature, a tampered query and an unsigned call pay nothing
+  assert.equal((await request(app).get(signed(d, "tx-aaaa01", { tamper: true }))).status, 400);
+  assert.equal((await request(app).get("/api/ads/reward?user_id=" + d + "&transaction_id=tx-aaaa01").expect(400)).body.error.code, "INVALID_SIGNATURE");
+  assert.equal(await balance(d), start);
+
+  const ok = await request(app).get(signed(d, "tx-aaaa01")).expect(200);
+  assert.deepEqual([ok.body.rewarded, ok.body.coins], [true, 10]);
+  assert.equal(await balance(d), start + 10);
+  // the same ad reported twice (AdMob retry) pays once
+  assert.equal((await request(app).get(signed(d, "tx-aaaa01")).expect(200)).body.reason, "duplicate");
+  assert.equal(await balance(d), start + 10);
+  // unknown device: nothing is created or paid
+  assert.equal((await request(app).get(signed("ghost-device", "tx-ghost1")).expect(200)).body.reason, "unknown_device");
+
+  // the admin changes the offer: 7 coins, 2 ads a day
+  await request(app).put("/admin/api/rewards/settings").set(auth).send({ coins_per_reward: 0 }).expect(400);
+  await request(app).put("/admin/api/rewards/settings").set(auth).send({ daily_limit: "x" }).expect(400);
+  const saved = await request(app).put("/admin/api/rewards/settings").set(auth).send({ coins_per_reward: 7, daily_limit: 2, enabled: true }).expect(200);
+  assert.deepEqual([saved.body.data.coins_per_reward, saved.body.data.daily_limit], [7, 2]);
+  try {
+    const e = dev("ad");
+    const b0 = await balance(e);
+    assert.equal((await request(app).get(signed(e, "tx-bbbb01")).expect(200)).body.coins, 7);
+    assert.equal((await request(app).get(signed(e, "tx-bbbb02")).expect(200)).body.rewarded, true);
+    assert.equal((await request(app).get(signed(e, "tx-bbbb03")).expect(200)).body.reason, "daily_limit");
+    assert.equal(await balance(e), b0 + 14);
+    const cfg = await request(app).get("/api/ads/reward-config?device_id=" + e).expect(200);
+    assert.deepEqual([cfg.body.coins_per_reward, cfg.body.daily_limit, cfg.body.used_today, cfg.body.remaining_today], [7, 2, 2, 0]);
+
+    // switched off: nothing is paid
+    await request(app).put("/admin/api/rewards/settings").set(auth).send({ enabled: false }).expect(200);
+    assert.equal((await request(app).get(signed(d, "tx-cccc01")).expect(200)).body.reason, "disabled");
+    assert.equal((await request(app).get("/api/ads/reward-config").expect(200)).body.enabled, false);
+  } finally {
+    await request(app).put("/admin/api/rewards/settings").set(auth).send({ coins_per_reward: 10, daily_limit: 5, enabled: true }).expect(200);
+  }
+
+  // paid rewards show in the dashboard history (and in the device's coin history)
+  const hist = await request(app).get("/admin/api/rewards/history").set(auth).expect(200);
+  assert.ok(hist.body.data.some((t) => t.device_id === d && t.amount === 10 && t.status === "applied"));
+  await request(app).get("/admin/api/rewards/settings").expect(401);
+});

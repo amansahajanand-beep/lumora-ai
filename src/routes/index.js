@@ -7,6 +7,7 @@ import { generate } from "../controllers/generate.controller.js";
 import * as catalog from "../controllers/catalog.controller.js";
 import { registerDevice } from "../controllers/device.controller.js";
 import { registerLimit } from "../middlewares/registerLimit.js";
+import { adReward, rewardConfig } from "../ads/rewards.js";
 import { videoApiGenerate, taskStatus, listTasks } from "../controllers/video.controller.js";
 
 const router = Router();
@@ -30,6 +31,10 @@ for (const kind of ["image", "video"]) {
 // Mytrend video tasks: status of a started video (owned by the device_id that started it)
 router.get("/video/tasks", listTasks);
 router.get("/video/tasks/:task_id", taskStatus);
+
+// Rewarded ads: the app reads the offer; AdMob calls the SSV callback after the ad is watched.
+router.get("/ads/reward-config", rewardConfig);
+router.get("/ads/reward", adReward);
 
 // Tokens
 router.post("/register-device", registerLimit, registerDevice);

@@ -16,6 +16,9 @@ export const config = {
   get corsOrigin() { return process.env.CORS_ORIGIN || "*"; },
   get cdnBase() { return (process.env.CDN_BASE_URL || "").replace(/\/+$/, ""); },
   get mongoUri() { return process.env.MONGODB_URI || ""; },
+  // Rewarded ads (defaults; the admin dashboard overrides them in the database)
+  get adRewardCoins() { return int(process.env.AD_REWARD_COINS, 10) || 10; },
+  get adDailyLimit() { return int(process.env.AD_DAILY_LIMIT, 5) || 5; },
   get welcomeTokens() { return int(process.env.WELCOME_TOKENS, 50); },
   // Anti-abuse: at most this many NEW devices per IP get welcome tokens per window (0 = no limit).
   get welcomePerIp() { return int(process.env.WELCOME_PER_IP, 5); },

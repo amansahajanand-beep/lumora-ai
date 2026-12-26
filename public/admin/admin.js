@@ -88,9 +88,9 @@ function loginView() {
   return h("div", { class: "login-bg" }, h("div", { class: "login" }, h("div", { class: "brand" }, h("span", { class: "dot" }), "Lumora"), h("div", { class: "hint" }, "Admin panel. Enter your password to continue."), err, pw, h("button", { class: "primary", onclick: go }, "Log in")));
 }
 
-const NAV = [["templates", "Templates", "▦"], ["categories", "Categories", "☰"], ["mytrend", "Mytrend", "▶"], ["coins", "Coins", "●"], ["api users", "API users", "⚿"]];
+const NAV = [["templates", "Templates", "▦"], ["categories", "Categories", "☰"], ["mytrend", "Mytrend", "▶"], ["coins", "Coins", "●"], ["rewards", "Rewards", "★"], ["api users", "API users", "⚿"]];
 function shell(content) {
-  const go = (t) => () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else if (t === "mytrend") openMytrend(); else render(); };
+  const go = (t) => () => { tab = t; editing = null; notice = null; newKey = null; coinDevice = null; if (t === "coins") openCoins(); else if (t === "rewards") openRewards(); else if (t === "mytrend") openMytrend(); else render(); };
   const cur = NAV.find((n) => n[0] === tab);
   return [
     h("div", { class: "app" },
@@ -352,6 +352,40 @@ function coinsView() {
   ];
 }
 
+// ---------- rewards: coins given when a user watches a rewarded ad ----------
+let rewardSettings = null, rewardHistory = [];
+async function openRewards() {
+  try {
+    const [s, hst] = await Promise.all([api("GET", "/rewards/settings"), api("GET", "/rewards/history?limit=50")]);
+    rewardSettings = s.data; rewardHistory = hst.data;
+  } catch (e) { say(e.message, false); }
+  render();
+}
+
+function rewardsView() {
+  const s = rewardSettings;
+  if (!s) return [h("div", { class: "row" }, h("h2", {}, "Rewards")), h("p", { class: "hint" }, "Loading...")];
+  const enabled = h("input", { type: "checkbox", checked: s.enabled });
+  const coins = h("input", { type: "number", min: 1, step: 1, value: s.coins_per_reward });
+  const daily = h("input", { type: "number", min: 1, step: 1, value: s.daily_limit });
+  const save = () => run(async () => {
+    const r = await api("PUT", "/rewards/settings", { enabled: enabled.checked, coins_per_reward: coins.value, daily_limit: daily.value });
+    rewardSettings = r.data;
+    rewardHistory = (await api("GET", "/rewards/history?limit=50")).data;
+  }, "Reward settings saved");
+  return [
+    h("div", { class: "row" }, h("h2", {}, "Rewards (watch an ad, get coins)")),
+    h("p", { class: "hint" }, "When a user finishes a rewarded ad, AdMob confirms it to the server and the coins below are added to that device. Each device can earn at most the daily limit in any 24 hours."),
+    h("div", { class: "form" },
+      h("label", {}, "Coins for one ad", coins),
+      h("label", {}, "Ads per day (per device)", daily),
+      h("label", {}, "Rewards on", enabled),
+      h("div", { class: "wide" }, h("button", { class: "primary", onclick: save }, "Save"))),
+    h("div", { class: "row", style: "margin-top:24px" }, h("h2", {}, "Latest rewards paid")),
+    txTable(rewardHistory, true),
+  ];
+}
+
 function deviceView() {
   const d = coinDevice.data;
   const amount = h("input", { type: "number", min: 1, step: 1, placeholder: "30", value: coinForm.amount, oninput: () => (coinForm.amount = amount.value) });
@@ -539,7 +573,7 @@ function mytrendView() {
 }
 
 function render() {
-  app.replaceChildren(...(token ? shell(tab === "templates" ? templatesView() : tab === "coins" ? coinsView() : tab === "api users" ? apiUsersView() : tab === "mytrend" ? mytrendView() : categoriesView()) : [loginView()]));
+  app.replaceChildren(...(token ? shell(tab === "templates" ? templatesView() : tab === "coins" ? coinsView() : tab === "rewards" ? rewardsView() : tab === "api users" ? apiUsersView() : tab === "mytrend" ? mytrendView() : categoriesView()) : [loginView()]));
 }
 
 if (token) load().then(render).catch(() => logout()); else render();

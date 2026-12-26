@@ -179,6 +179,16 @@ Same body as the other generate errors (`{ "success": false, "error": "…", "co
 
 Photos are never stored: they are sent to the video service and the temporary file is deleted at once.
 
+## Rewarded ads (watch an ad, get coins)
+
+The admin dashboard (**Rewards** tab) sets the coins for one ad and the number of ads a device can earn in 24 hours.
+
+- `GET /api/ads/reward-config?device_id=abc-123` → `{ "enabled": true, "coins_per_reward": 10, "daily_limit": 5, "used_today": 2, "remaining_today": 3 }`. Show "Watch an ad, get N coins" from this; hide the button when `enabled` is false or `remaining_today` is 0.
+- App: show an AdMob **rewarded** ad with server-side verification options `userId = device_id`. After the ad, wait 2-3 seconds and read the balance with `POST /api/register-device` (the coins are added by the server, never by the app).
+- `GET /api/ads/reward` is the AdMob SSV callback (called by Google, not by the app). Put `https://<host>/api/ads/reward` as the callback URL of the ad unit in AdMob. It checks Google's signature, pays once per `transaction_id`, and answers `{ "rewarded": true, "coins": 10 }` or `{ "rewarded": false, "reason": "duplicate | daily_limit | disabled | unknown_device" }`.
+- Every reward is also written to the device's coin history (reason `Rewarded ad`).
+- Defaults before the admin saves anything: `AD_REWARD_COINS` (10) and `AD_DAILY_LIMIT` (5) in `.env`.
+
 ## Errors
 
 Catalog (GET) errors: `{ "error": { "code": "CATEGORY_NOT_FOUND", "message": "…" } }`  

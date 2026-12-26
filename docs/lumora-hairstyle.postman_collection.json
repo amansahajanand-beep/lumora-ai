@@ -1,0 +1,61 @@
+{
+  "info": {
+    "name": "Lumora - Hairstyle API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://lumoraai.triviawealth.com/api" },
+    { "key": "category", "value": "woman_hairstyles" },
+    { "key": "template_id", "value": "woman_female_hairstyle_0013" },
+    { "key": "device_id", "value": "postman-test-device-001" }
+  ],
+  "item": [
+    {
+      "name": "1. Categories",
+      "request": { "method": "GET", "url": "{{base_url}}/image/categories" }
+    },
+    {
+      "name": "2. Hairstyles of a category (with preview_url)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/image/templates?category={{category}}&page=1&limit=50",
+          "host": ["{{base_url}}"],
+          "path": ["image", "templates"],
+          "query": [
+            { "key": "category", "value": "{{category}}" },
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "50" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. One hairstyle",
+      "request": { "method": "GET", "url": "{{base_url}}/image/templates/{{template_id}}" }
+    },
+    {
+      "name": "4. Register device (welcome tokens)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/register-device",
+        "body": { "mode": "raw", "raw": "{\n  \"device_id\": \"{{device_id}}\"\n}" }
+      }
+    },
+    {
+      "name": "5. Generate (apply hairstyle to a photo)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/image/templates/{{template_id}}/generate",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "device_id", "value": "{{device_id}}", "type": "text" },
+            { "key": "image", "type": "file", "src": [] }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import Category from "../models/Category.js";
 import Template from "../models/Template.js";
 import { login, requireAdmin } from "./auth.js";
 import deviceRoutes from "./devices.js";
+import rewardRoutes from "./rewards.js";
 import ApiUser from "../models/ApiUser.js";
 import { newKey } from "../v1/keys.js";
 import { fetchRemoteCatalog, getJson, testConnection } from "../video/client.js";
@@ -44,6 +45,7 @@ router.use((req, res, next) => {
 
 // ---------- app devices: balance lookup, give / take coins, history ----------
 router.use(deviceRoutes);
+router.use(rewardRoutes);
 
 router.get("/features", (req, res) => {
   res.json({ data: FEATURES.map(({ id, name, description, params, files }) => ({ id, name, description, params, num_inputs: files.length })) });
